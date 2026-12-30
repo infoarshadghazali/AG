@@ -4,8 +4,8 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
-  BookText,
   Check,
+  ChevronLeft,
   Copy,
   FlaskConical,
   Leaf,
@@ -16,7 +16,6 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import {ArabicLexiconPanel} from './ArabicLexiconPanel';
 import {LoadMoreBar} from './LoadMoreBar';
 import {BookReferenceCard} from '../data/bookExcerptHelper';
 import {
@@ -47,7 +46,6 @@ const QUICK_CHIPS: Record<EncyclopediaTabId, string[]> = {
   allopathy: ['Panadol', 'پیناڈول', 'Cefixime', 'Ceftriaxone', 'Levofloxacin', 'Augmentin', 'Risek', 'Jardiance'],
   naturopathy: ['وٹامن D', 'میگنیشیم', 'زنک', 'وٹامن C', 'اومیگا', 'پروبائیوٹک', 'آئرن', 'پانی'],
   food: ['سیب', 'کھجور', 'بادام', 'دال', 'چاول', 'دودھ', 'مچھلی', 'شہد'],
-  lexicon: ['علم', 'رحم', 'صبر', 'حمد', 'کتب', 'نور', 'سلم', 'هدی'],
 };
 
 const BookRefsPanel: React.FC<{refs: BookReferenceCard[]; accentClass: string}> = ({refs, accentClass}) => {
@@ -86,7 +84,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
   onStartDiagnoseForDisease,
   onRegisterBack,
 }) => {
-  const [tab, setTab] = useState<EncyclopediaTabId>('diseases');
+  const [tab, setTab] = useState<EncyclopediaTabId | null>(null);
   const [query, setQuery] = useState('');
   const [diseaseFilter, setDiseaseFilter] = useState<'all' | 'main' | 'sub'>('all');
   const [visibleCount, setVisibleCount] = useState(50);
@@ -127,14 +125,20 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
       setSelectedFood(null);
       return true;
     }
+    if (tab !== null) {
+      setTab(null);
+      setQuery('');
+      setDiseaseFilter('all');
+      return true;
+    }
     return false;
-  }, [selectedDisease, selectedHH, selectedAllo, selectedNat, selectedFood]);
+  }, [selectedDisease, selectedHH, selectedAllo, selectedNat, selectedFood, tab]);
 
   useEffect(() => {
     if (!onRegisterBack) return;
-    onRegisterBack(stepBack, hasOpenArticle);
+    onRegisterBack(stepBack, hasOpenArticle || tab !== null);
     return () => onRegisterBack(null, false);
-  }, [onRegisterBack, stepBack, hasOpenArticle]);
+  }, [onRegisterBack, stepBack, hasOpenArticle, tab]);
 
   const normQ = query.trim().toLowerCase();
 
@@ -527,7 +531,131 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
     );
   }
 
-  // --- Main 7-Tab Directory View ---
+  const verticalSections: Array<{
+    id: EncyclopediaTabId;
+    title: string;
+    subtitle: string;
+    count: number;
+    icon: React.FC<{className?: string}>;
+    iconBg: string;
+  }> = [
+    {
+      id: 'diseases',
+      title: 'بیماریاں (انسانی امراض)',
+      subtitle: 'بنیادی و ذیلی امراض، اسباب، علامات، تشخیص اور مکمل علاج',
+      count: ENCYCLOPEDIA_STATS.diseasesCount,
+      icon: Sparkles,
+      iconBg: 'bg-[#ECFDF5] text-[#1B5548]',
+    },
+    {
+      id: 'homeopathy',
+      title: 'ہومیو ادویات',
+      subtitle: 'شوابے، نوسوڈز اور کلاسیکی ہومیو پیتھک میٹیریا میڈیکا',
+      count: ENCYCLOPEDIA_STATS.homeoCount,
+      icon: FlaskConical,
+      iconBg: 'bg-[#EAF6F1] text-[#123D33]',
+    },
+    {
+      id: 'herbs',
+      title: 'جڑی بوٹیاں (طبِ یونانی)',
+      subtitle: 'مفرد جڑی بوٹیاں، مزاج، کیمیائی اجزاء اور طبی خواص',
+      count: ENCYCLOPEDIA_STATS.herbsCount,
+      icon: Leaf,
+      iconBg: 'bg-[#FEF3C7] text-[#9A5B13]',
+    },
+    {
+      id: 'allopathy',
+      title: 'ایلوپیتھک ادویات',
+      subtitle: 'مشہور برانڈز، جینرک فارمولے، خوراک اور سائیڈ ایفیکٹس',
+      count: ENCYCLOPEDIA_STATS.allopathyCount,
+      icon: Pill,
+      iconBg: 'bg-[#DBEAFE] text-[#1E40AF]',
+    },
+    {
+      id: 'naturopathy',
+      title: 'نیچر تھراپی و سپلیمنٹس',
+      subtitle: 'وٹامنز، منرلز، پروبائیوٹکس اور قدرتی بحالیِ صحت',
+      count: ENCYCLOPEDIA_STATS.naturopathyCount,
+      icon: Sun,
+      iconBg: 'bg-[#CCFBF1] text-[#0F766E]',
+    },
+    {
+      id: 'food',
+      title: 'خوراک و غذائی اجزاء',
+      subtitle: 'پھل، سبزیاں، اناج، کیلوریز، گلائسیمک انڈیکس اور وٹامنز',
+      count: ENCYCLOPEDIA_STATS.foodCount,
+      icon: Apple,
+      iconBg: 'bg-[#FFEDD5] text-[#C2410C]',
+    },
+  ];
+
+  // --- Root Vertical 6-Section Directory View (Single-Focus Entry) ---
+  if (tab === null) {
+    const totalCount =
+      ENCYCLOPEDIA_STATS.diseasesCount +
+      ENCYCLOPEDIA_STATS.homeoCount +
+      ENCYCLOPEDIA_STATS.herbsCount +
+      ENCYCLOPEDIA_STATS.allopathyCount +
+      ENCYCLOPEDIA_STATS.naturopathyCount +
+      ENCYCLOPEDIA_STATS.foodCount;
+
+    return (
+      <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4 text-right">
+        <section className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-5 shadow-md">
+          <div className="flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5 text-[#FDE047]" />
+            </span>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black">طبی و غذائی انسائیکلوپیڈیا</h2>
+              <p className="text-[11px] font-bold text-[#CBEFE2] mt-0.5 tabular-nums">
+                کل {totalCount.toLocaleString()} اندراجات · 6 شعبہ جات · مستند کتب کے حوالہ جات
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="انسائیکلوپیڈیا کے شعبہ جات" className="grid grid-cols-1 gap-2.5">
+          {verticalSections.map((sec) => {
+            const Icon = sec.icon;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => {
+                  switchTab(sec.id);
+                  window.scrollTo(0, 0);
+                }}
+                className="w-full min-h-[70px] px-4 py-3.5 rounded-2xl bg-white hover:bg-[#F2F9F6] border border-[#DCE6E1] hover:border-[#1B5548]/60 flex items-center justify-between gap-3 text-right shadow-xs transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sec.iconBg}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base font-black text-[#123D33] leading-snug flex items-center gap-2 flex-wrap">
+                      <span>{sec.title}</span>
+                      <span className="text-[11px] font-black text-[#1B5548] bg-[#EAF6F1] px-2 py-0.5 rounded-lg tabular-nums">
+                        {sec.count.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-bold text-[#5E736B] mt-0.5 truncate">
+                      {sec.subtitle}
+                    </div>
+                  </div>
+                </div>
+                <ChevronLeft className="w-4 h-4 text-[#1B5548] shrink-0" />
+              </button>
+            );
+          })}
+        </section>
+      </div>
+    );
+  }
+
+  // --- Single-Focus Active Section Directory ---
   const activeCount =
     tab === 'diseases'
       ? filteredDiseases.length
@@ -539,13 +667,12 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             ? filteredAllo.length
             : tab === 'naturopathy'
               ? filteredNat.length
-              : tab === 'food'
-                ? filteredFood.length
-                : ENCYCLOPEDIA_STATS.lexiconCount;
+              : filteredFood.length;
 
   const hasFilters = Boolean(query.trim() || diseaseFilter !== 'all');
 
   const activeHHList = tab === 'homeopathy' ? filteredHomeo : tab === 'herbs' ? filteredHerbs : [];
+  const activeSectionMeta = verticalSections.find((s) => s.id === tab)!;
   const activeUnitUr =
     tab === 'diseases'
       ? 'بیماریاں'
@@ -561,12 +688,32 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setTab(null);
+            clearFilters();
+            window.scrollTo(0, 0);
+          }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#DCE6E1] text-xs font-extrabold text-[#123D33] hover:bg-[#ECF7F3] shadow-xs"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>انسائیکلوپیڈیا کے شعبہ جات</span>
+        </button>
+        <span className="text-[11px] font-black text-[#1B5548] bg-[#EAF6F1] px-2.5 py-1 rounded-xl tabular-nums">
+          {activeSectionMeta.count.toLocaleString()} اندراجات
+        </span>
+      </div>
+
       <section className="rounded-3xl bg-white border border-[#DCE6E1] shadow-xs p-4 sm:p-5 space-y-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">انسائیکلوپیڈیا</h2>
-            <div className="text-[11px] font-bold text-[#52635D] mt-0.5 tabular-nums leading-relaxed">
-              {ENCYCLOPEDIA_STATS.diseasesCount.toLocaleString()} بیماریاں · {ENCYCLOPEDIA_STATS.homeoCount.toLocaleString()} ہومیو · {ENCYCLOPEDIA_STATS.herbsCount.toLocaleString()} جڑی بوٹیاں · {ENCYCLOPEDIA_STATS.allopathyCount.toLocaleString()} ایلوپیتھک · {ENCYCLOPEDIA_STATS.naturopathyCount.toLocaleString()} نیچر تھراپی · {ENCYCLOPEDIA_STATS.foodCount.toLocaleString()} خوراک · {ENCYCLOPEDIA_STATS.lexiconCount.toLocaleString()} لغاتِ عربیہ
+            <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">
+              {activeSectionMeta.title}
+            </h2>
+            <div className="text-[11px] font-bold text-[#52635D] mt-0.5 leading-relaxed">
+              {activeSectionMeta.subtitle}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 pt-0.5">
@@ -582,121 +729,6 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             )}
             <BookOpen className="w-6 h-6 text-[#1B5548]" />
           </div>
-        </div>
-
-        {/* 7 Clean Separate Tabs with small counts */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#EEF3F1]">
-          <button
-            type="button"
-            onClick={() => switchTab('diseases')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'diseases' ? 'bg-[#1B5548] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>بیماریاں</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'diseases' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.diseasesCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('homeopathy')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'homeopathy' ? 'bg-[#1B5548] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-              <span>ہومیو ادویات</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'homeopathy' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.homeoCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('herbs')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'herbs' ? 'bg-[#9A5B13] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <Leaf className="w-3.5 h-3.5 shrink-0" />
-              <span>جڑی بوٹیاں</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'herbs' ? 'text-[#FDE68A]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.herbsCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('allopathy')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'allopathy' ? 'bg-[#1E40AF] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <Pill className="w-3.5 h-3.5 shrink-0" />
-              <span>ایلوپیتھک ادویات</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'allopathy' ? 'text-[#BFDBFE]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.allopathyCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('naturopathy')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'naturopathy' ? 'bg-[#0F766E] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <Sun className="w-3.5 h-3.5 shrink-0" />
-              <span>نیچر تھراپی</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'naturopathy' ? 'text-[#99F6E4]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.naturopathyCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('food')}
-            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'food' ? 'bg-[#C2410C] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <Apple className="w-3.5 h-3.5 shrink-0" />
-              <span>خوراک</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'food' ? 'text-[#FED7AA]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.foodCount.toLocaleString()}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('lexicon')}
-            className={`col-span-2 sm:col-span-2 min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
-              tab === 'lexicon' ? 'bg-[#5B21B6] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
-            }`}
-          >
-            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
-              <BookText className="w-3.5 h-3.5 shrink-0" />
-              <span>لغاتِ عربیہ (6 مستند کتب · بشمول المنجد)</span>
-            </div>
-            <div className={`text-[10px] font-bold tabular-nums ${tab === 'lexicon' ? 'text-[#DDD6FE]' : 'text-[#5E736B]'}`}>
-              {ENCYCLOPEDIA_STATS.lexiconCount.toLocaleString()} مادے
-            </div>
-          </button>
         </div>
 
         {/* Search Input */}
@@ -717,9 +749,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
                       ? 'برانڈ یا جینرک دوا تلاش کریں...'
                       : tab === 'naturopathy'
                         ? 'وٹامن، معدن یا قدرتی علاج تلاش کریں...'
-                        : tab === 'food'
-                          ? 'خوراک، پھل، سبزی یا پکوان تلاش کریں...'
-                          : 'عربی لفظ یا مادہ لکھیں (اعراب کے بغیر بھی، مثلاً: علم، کتب، رحم)...'
+                        : 'خوراک، پھل، سبزی یا پکوان تلاش کریں...'
             }
             className="w-full min-h-[46px] pr-10 pl-10 rounded-2xl border border-[#CBD9D3] bg-[#FBFCFC] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1B5548]"
           />
@@ -749,7 +779,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           ))}
         </div>
 
-        {/* Disease sub-filter row (no result counts) */}
+        {/* Disease sub-filter row */}
         {tab === 'diseases' && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             {(
@@ -776,14 +806,11 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
         )}
       </section>
 
-      {tab === 'lexicon' ? (
-        <ArabicLexiconPanel tone="light" externalQuery={query} />
-      ) : (
-        <>
-          {/* Active Filtered Count */}
-          <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
-            کل نتائج: {activeCount.toLocaleString()}
-          </div>
+      <>
+        {/* Active Filtered Count */}
+        <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
+          کل نتائج: {activeCount.toLocaleString()}
+        </div>
 
           {/* Results List (paginated in batches of 50 for fast rendering) */}
           <div className="space-y-2.5">
@@ -934,8 +961,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             unitUr={activeUnitUr}
             onLoadMore={() => setVisibleCount((prev) => prev + 50)}
           />
-        </>
-      )}
+      </>
     </div>
   );
 };

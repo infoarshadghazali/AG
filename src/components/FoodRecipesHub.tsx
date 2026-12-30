@@ -1,8 +1,10 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ArrowRight,
   CalendarDays,
   ChefHat,
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   Clock,
   Edit3,
@@ -170,8 +172,12 @@ const RecipeCard: React.FC<{
   </div>
 );
 
-export const FoodRecipesHub: React.FC = () => {
-  const [tab, setTab] = useState<FoodTab>('today');
+interface FoodRecipesHubProps {
+  onRegisterBack?: (handler: (() => boolean) | null, active: boolean) => void;
+}
+
+export const FoodRecipesHub: React.FC<FoodRecipesHubProps> = ({onRegisterBack}) => {
+  const [tab, setTab] = useState<FoodTab | null>(null);
   const [cuisine, setCuisine] = useState<RecipeCuisine>('pakistani');
   const [countryUr, setCountryUr] = useState<string>('پاکستان');
   const [category, setCategory] = useState<RecipeCategory | 'سب'>('سب');
@@ -223,6 +229,24 @@ export const FoodRecipesHub: React.FC = () => {
       // ignore
     }
   }, [plan30]);
+
+  const stepBack = useCallback((): boolean => {
+    if (manualTarget) {
+      setManualTarget(null);
+      return true;
+    }
+    if (tab !== null) {
+      setTab(null);
+      return true;
+    }
+    return false;
+  }, [manualTarget, tab]);
+
+  useEffect(() => {
+    if (!onRegisterBack) return;
+    onRegisterBack(stepBack, manualTarget !== null || tab !== null);
+    return () => onRegisterBack(null, false);
+  }, [onRegisterBack, stepBack, manualTarget, tab]);
 
   const handleSelectCuisineGroup = (next: 'pakistani' | 'international') => {
     setCuisine(next);
@@ -292,45 +316,128 @@ export const FoodRecipesHub: React.FC = () => {
     setManualQuery('');
   };
 
+  const foodSections: Array<{
+    id: FoodTab;
+    title: string;
+    subtitle: string;
+    icon: React.FC<{className?: string}>;
+    iconBg: string;
+  }> = [
+    {
+      id: 'today',
+      title: 'کیا پکائیں (آج کا مینو)',
+      subtitle: 'دوپہر، رات، مشروب اور میٹھے کا فوری مکمل انتخاب',
+      icon: Sparkles,
+      iconBg: 'bg-[#FEF3C7] text-[#B45309]',
+    },
+    {
+      id: 'recipes',
+      title: 'تراکیب (پاکستانی و عالمی)',
+      subtitle: `${RECIPES_CATALOG.length.toLocaleString()} مکمل تراکیب · کیلوریز، GI اور مرحلہ وار طریقہ`,
+      icon: UtensilsCrossed,
+      iconBg: 'bg-[#ECFDF5] text-[#047857]',
+    },
+    {
+      id: 'planner',
+      title: 'ہفتہ وار و ماہانہ مینو پلانر',
+      subtitle: '7 اور 30 دن کا خودکار یا دستی پاکستانی و انٹرنیشنل چارٹ',
+      icon: CalendarDays,
+      iconBg: 'bg-[#EFF6FF] text-[#1D4ED8]',
+    },
+    {
+      id: 'calories',
+      title: 'کیلوریز و غذائی چارٹ',
+      subtitle: 'روزانہ کیلوریز کی ضرورت اور غذاؤں کا غذائی تجزیہ',
+      icon: Flame,
+      iconBg: 'bg-[#FFEDD5] text-[#C2410C]',
+    },
+  ];
+
+  // ROOT VERTICAL LIST VIEW
+  if (tab === null) {
+    return (
+      <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4 text-right">
+        <section className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-5 shadow-md">
+          <div className="flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <ChefHat className="w-5 h-5 text-[#FDE047]" />
+            </span>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black">خوراک و پکوان</h2>
+              <p className="text-[11px] font-bold text-[#CBEFE2] mt-0.5 tabular-nums">
+                کل {RECIPES_CATALOG.length.toLocaleString()} تراکیب · 4 شعبہ جات · پاکستانی {PAKISTANI_COUNT.toLocaleString()} · انٹرنیشنل {INTERNATIONAL_COUNT.toLocaleString()}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="خوراک و پکوان کے شعبہ جات" className="grid grid-cols-1 gap-2.5">
+          {foodSections.map((sec) => {
+            const Icon = sec.icon;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => {
+                  setTab(sec.id);
+                  window.scrollTo(0, 0);
+                }}
+                className="w-full min-h-[70px] px-4 py-3.5 rounded-2xl bg-white hover:bg-[#F2F9F6] border border-[#DCE6E1] hover:border-[#1B5548]/60 flex items-center justify-between gap-3 text-right shadow-xs transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sec.iconBg}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base font-black text-[#123D33] leading-snug">
+                      {sec.title}
+                    </div>
+                    <div className="text-[11px] font-bold text-[#5E736B] mt-0.5 truncate">
+                      {sec.subtitle}
+                    </div>
+                  </div>
+                </div>
+                <ChevronLeft className="w-4 h-4 text-[#1B5548] shrink-0" />
+              </button>
+            );
+          })}
+        </section>
+      </div>
+    );
+  }
+
+  const activeSectionMeta = foodSections.find((s) => s.id === tab)!;
+
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-3.5 text-right">
-      {/* Header Banner with compact total count */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setTab(null);
+            window.scrollTo(0, 0);
+          }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#DCE6E1] text-xs font-extrabold text-[#123D33] hover:bg-[#ECF7F3] shadow-xs"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>خوراک و پکوان کی فہرست</span>
+        </button>
+        <span className="text-[11px] font-black text-[#1B5548] bg-[#EAF6F1] px-2.5 py-1 rounded-xl">
+          {activeSectionMeta.title}
+        </span>
+      </div>
+
+      {/* Header Banner */}
       <div className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-4 sm:p-5 shadow-md">
         <div className="flex items-center gap-2">
           <ChefHat className="w-5 h-5 text-[#FDE047]" />
-          <h2 className="text-lg sm:text-xl font-black">خوراک و پکوان</h2>
+          <h2 className="text-lg sm:text-xl font-black">{activeSectionMeta.title}</h2>
         </div>
         <div className="text-[11px] font-bold text-[#CBEFE2] mt-1 tabular-nums">
-          کل {RECIPES_CATALOG.length.toLocaleString()} تراکیب · پاکستانی {PAKISTANI_COUNT.toLocaleString()} · انٹرنیشنل {INTERNATIONAL_COUNT.toLocaleString()}
+          {activeSectionMeta.subtitle}
         </div>
-      </div>
-
-      {/* 4 Clean Sub Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white border border-[#DCE6E1] shadow-xs">
-        {(
-          [
-            {id: 'today', label: 'کیا پکائیں', icon: Sparkles},
-            {id: 'recipes', label: 'تراکیب', icon: UtensilsCrossed},
-            {id: 'planner', label: 'مینو پلانر', icon: CalendarDays},
-            {id: 'calories', label: 'کیلوریز', icon: Flame},
-          ] as const
-        ).map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`min-h-[42px] px-1 rounded-xl text-[11px] sm:text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors ${
-                active ? 'bg-[#1B5548] text-white' : 'text-[#2C473E] hover:bg-[#F3F6F4]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{t.label}</span>
-            </button>
-          );
-        })}
       </div>
 
       {/* Strictly 2 Cuisines Everywhere (Today & Planner tabs): پاکستانی | انٹرنیشنل (بھارتی سمیت) */}

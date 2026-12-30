@@ -9,7 +9,8 @@ export type AppMode =
   | 'diagnose'
   | 'encyclopedia'
   | 'travel'
-  | 'uloom';
+  | 'uloom'
+  | 'tech';
 
 interface HeaderProps {
   mode: AppMode;

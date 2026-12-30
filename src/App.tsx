@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {AlarmClock, VolumeX} from 'lucide-react';
+import {AutoMobileHub} from './components/AutoMobileHub';
 import {DeenHub} from './components/DeenHub';
 import {EncyclopediaPage} from './components/EncyclopediaPage';
 import {FoodRecipesHub} from './components/FoodRecipesHub';
@@ -871,6 +872,7 @@ export default function App() {
             onOpenEncyclopedia={() => navigateTo('encyclopedia', diagStep)}
             onOpenTravel={() => navigateTo('travel', diagStep)}
             onOpenUloom={() => navigateTo('uloom', diagStep)}
+            onOpenTech={() => navigateTo('tech', diagStep)}
             savedCasesCount={savedCases.length}
             onOpenSavedCases={() => setCasesOpen(true)}
           />
@@ -898,6 +900,8 @@ export default function App() {
 
         {mode === 'uloom' && <UloomHub onRegisterBack={registerSubBack} />}
 
+        {mode === 'tech' && <AutoMobileHub onRegisterBack={registerSubBack} />}
+
         {mode === 'encyclopedia' && (
           <EncyclopediaPage
             onStartDiagnoseForDisease={handleStartDiagnoseForDisease}
@@ -920,7 +924,7 @@ export default function App() {
           />
         )}
 
-        {mode === 'food' && <FoodRecipesHub />}
+        {mode === 'food' && <FoodRecipesHub onRegisterBack={registerSubBack} />}
 
         {mode === 'travel' && <TravelHub onRegisterBack={registerSubBack} />}
 

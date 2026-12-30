@@ -37,9 +37,23 @@ import {
   TAJWEED_RULES,
   URDU_USED_QURANIC_ROOTS,
 } from '../data/tajweedRootsData';
+import {
+  ALL_CARS_CATALOG,
+  searchCars,
+  TOP_10_CAR_BRANDS,
+} from '../data/carsCatalog';
+import {
+  ALL_MOBILES_CATALOG,
+  searchMobiles,
+  TOP_10_MOBILE_BRANDS,
+} from '../data/mobilesCatalog';
 import {ASIAN_TRAVEL_DESTINATIONS} from '../data/travelAsiaData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
-import {ULOOM_SCIENCES} from '../data/uloomData';
+import {
+  ESOTERIC_ULOOM_SCIENCES,
+  INFORMATIVE_ULOOM_SCIENCES,
+  ULOOM_SCIENCES,
+} from '../data/uloomData';
 import {RULE_ARABIC_DRILL_MAP} from './tajweedAudio';
 import {
   calculateMirath,
@@ -305,7 +319,7 @@ test('Travel A-to-Z has 1,000+ Pakistan and 1,000+ strictly Asian-only internati
   const forbiddenNonAsian = ['اٹلی', 'فرانس', 'برطانیہ', 'جرمنی', 'نیدرلینڈز', 'اسپین', 'یونان', 'امریکہ', 'کینیڈا', 'برازیل', 'میکسیکو', 'مصر', 'مراکش', 'جنوبی افریقہ', 'آسٹریلیا', 'نیوزی لینڈ'];
   for (const a of ASIAN_TRAVEL_DESTINATIONS) {
     assert.ok(!forbiddenNonAsian.includes(a.countryUr), `Non-Asian country found in Asia tab: ${a.countryUr}`);
-    assert.ok(a.descriptionUr.length > 50 && a.sightsUr.length >= 3);
+    assert.ok(a.descriptionUr.length >= 400 && a.sightsUr.length >= 3, `${a.id} descriptionUr too short (${a.descriptionUr.length})`);
   }
 });
 
@@ -437,11 +451,22 @@ test('Menu Planner switches cleanly between Pakistani and International (includi
   assert.ok(intlSearch.some((r) => r.cuisine === 'international'));
 });
 
-test('Uloom 10 A-to-Z sciences, detailed root prefixes, Qari-only Tajweed drill map, and deepened Tafsir-e-Kabir', () => {
-  assert.equal(ULOOM_SCIENCES.length, 10);
+test('Uloom 19 A-to-Z sciences (9 esoteric without tabeer + 10 informative), detailed root prefixes, Qari-only Tajweed drill map, and deepened Tafsir-e-Kabir', () => {
+  assert.equal(ESOTERIC_ULOOM_SCIENCES.length, 9);
+  assert.equal(INFORMATIVE_ULOOM_SCIENCES.length, 10);
+  assert.equal(ULOOM_SCIENCES.length, 19);
+  assert.ok(!ULOOM_SCIENCES.some((s) => s.id === 'ilm-ul-tabeer'), 'ilm-ul-tabeer must not appear in Uloom');
+
   for (const s of ULOOM_SCIENCES) {
     assert.ok(s.titleUr.length > 0 && s.whatIsUr.length > 40 && s.whyUr.length > 20 && s.howUr.length > 40 && s.rulesUr.length >= 3 && s.keyTable.length >= 3);
   }
+
+  const abjad = ULOOM_SCIENCES.find((s) => s.id === 'ilm-ul-adad')!;
+  const til = ULOOM_SCIENCES.find((s) => s.id === 'til-shanasi')!;
+  const nujoom = ULOOM_SCIENCES.find((s) => s.id === 'ilm-ul-nujoom')!;
+  assert.equal(abjad.keyTable.length, 28);
+  assert.ok(til.keyTable.length >= 25);
+  assert.equal(nujoom.keyTable.length, 12);
 
   const prefixes = buildDetailedPrefixGuide('ع ل م', 'جاننا، علم');
   assert.ok(prefixes.length >= 8, `Expected >=8 prefix guides, got ${prefixes.length}`);
@@ -466,3 +491,24 @@ test('Uloom 10 A-to-Z sciences, detailed root prefixes, Qari-only Tajweed drill 
   assert.notEqual(a1.bookPassageUr, a2.bookPassageUr);
 });
 
+test('Top 10 Cars & Top 10 Mobiles catalogs, brand origins, USD/PKR pricing, and search work', () => {
+  assert.equal(TOP_10_CAR_BRANDS.length, 10);
+  assert.ok(ALL_CARS_CATALOG.length >= 70, `Expected >=70 car models, got ${ALL_CARS_CATALOG.length}`);
+  for (const b of TOP_10_CAR_BRANDS) {
+    assert.ok(b.originStoryUr.length > 40 && b.whyBuiltUr.length > 30 && b.howBuiltUr.length > 30);
+    const brandModels = ALL_CARS_CATALOG.filter((c) => c.brandId === b.id);
+    assert.ok(brandModels.length >= 1, `Car brand ${b.id} has no models`);
+  }
+  assert.ok(searchCars('Corolla').length >= 1);
+  assert.ok(searchCars('Seal').length >= 1);
+
+  assert.equal(TOP_10_MOBILE_BRANDS.length, 10);
+  assert.ok(ALL_MOBILES_CATALOG.length >= 40, `Expected >=40 mobile models, got ${ALL_MOBILES_CATALOG.length}`);
+  for (const b of TOP_10_MOBILE_BRANDS) {
+    assert.ok(b.originStoryUr.length > 40 && b.whyBuiltUr.length > 30 && b.howBuiltUr.length > 30);
+    const brandModels = ALL_MOBILES_CATALOG.filter((m) => m.brandId === b.id);
+    assert.ok(brandModels.length >= 1, `Mobile brand ${b.id} has no models`);
+  }
+  assert.ok(searchMobiles('iPhone 16').length >= 1);
+  assert.ok(searchMobiles('S25 Ultra').length >= 1);
+});

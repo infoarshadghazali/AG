@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BookOpen,
+  Car,
   ChefHat,
   CloudSun,
   Compass,
@@ -9,8 +10,10 @@ import {
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
+import {ALL_CARS_CATALOG} from '../data/carsCatalog';
 import {ENCYCLOPEDIA_STATS} from '../data/encyclopediaData';
 import {SIHAH_SITTA_BOOKS} from '../data/hadithData';
+import {ALL_MOBILES_CATALOG} from '../data/mobilesCatalog';
 import {QURAN_SURAHS} from '../data/quranData';
 import {RECIPES_CATALOG} from '../data/recipesCatalog';
 import {ASIAN_TRAVEL_DESTINATIONS} from '../data/travelAsiaData';
@@ -50,6 +53,7 @@ interface Page1WelcomeProps {
   onOpenEncyclopedia: () => void;
   onOpenTravel: () => void;
   onOpenUloom: () => void;
+  onOpenTech: () => void;
   savedCasesCount?: number;
   onOpenSavedCases?: () => void;
 }
@@ -85,6 +89,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
   onOpenEncyclopedia,
   onOpenTravel,
   onOpenUloom,
+  onOpenTech,
   savedCasesCount = 0,
   onOpenSavedCases,
 }) => {
@@ -94,11 +99,10 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     ENCYCLOPEDIA_STATS.herbsCount +
     ENCYCLOPEDIA_STATS.allopathyCount +
     ENCYCLOPEDIA_STATS.naturopathyCount +
-    ENCYCLOPEDIA_STATS.foodCount +
-    ENCYCLOPEDIA_STATS.lexiconCount;
+    ENCYCLOPEDIA_STATS.foodCount;
 
   // Exact vertical order requested by the user:
-  // 1. موسم | 2. خوراک و پکوان | 3. صحت و علاج | 4. انسائیکلوپیڈیا | 5. ٹریول اینڈ ٹور | 6. علوم | 7. دینِ اسلام
+  // 1. موسم | 2. خوراک و پکوان | 3. صحت و علاج | 4. انسائیکلوپیڈیا | 5. ٹریول اینڈ ٹور | 6. علوم | 7. گاڑیاں اور موبائلز | 8. دینِ اسلام
   const sections = [
     {
       id: 'weather',
@@ -130,7 +134,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'encyclopedia',
       title: 'انسائیکلوپیڈیا',
-      subtitle: `${totalEncyclopedia.toLocaleString()} اندراجات · 7 شعبے (6 عربی لغات سمیت)`,
+      subtitle: `${totalEncyclopedia.toLocaleString()} اندراجات · 6 شعبہ جات (بیماریاں، ادویات، جڑی بوٹیاں و خوراک)`,
       icon: BookOpen,
       iconBg: 'bg-[#ECFDF5] text-[#047857]',
       primary: false,
@@ -148,11 +152,20 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'uloom',
       title: 'علوم',
-      subtitle: `${ULOOM_SCIENCES.length} علوم · علم الاعداد، تل شناسی، پامسٹری اور مزید (اے ٹو زی)`,
+      subtitle: `${ULOOM_SCIENCES.length} علوم · پراسرار و معلوماتی علوم + ویکٹر خاکے`,
       icon: Sparkles,
       iconBg: 'bg-[#F3E8FF] text-[#6B21A8]',
       primary: false,
       onClick: onOpenUloom,
+    },
+    {
+      id: 'tech',
+      title: 'گاڑیاں اور موبائلز',
+      subtitle: `ٹاپ 10 کار و موبائل کمپنیاں · ${ALL_CARS_CATALOG.length + ALL_MOBILES_CATALOG.length} ماڈلز (تاریخ، اسپیکس و قیمتیں)`,
+      icon: Car,
+      iconBg: 'bg-[#DBEAFE] text-[#1E40AF]',
+      primary: false,
+      onClick: onOpenTech,
     },
     {
       id: 'deen',

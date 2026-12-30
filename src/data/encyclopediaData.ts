@@ -11,7 +11,6 @@ import {REMEDIES} from './remedies';
 import {getRemedyComposition} from './remedyComposition';
 import {getRemedyRelationships} from './remedyRelationships';
 import {NATUROPATHY_CATALOG} from './systems/naturopathyCatalog';
-import {ARABIC_LEXICON_ENTRIES} from './arabicLexiconData';
 import {
   buildExpandedAllopathy,
   buildExpandedDiseases,
@@ -30,8 +29,7 @@ export type EncyclopediaTabId =
   | 'herbs'
   | 'allopathy'
   | 'naturopathy'
-  | 'food'
-  | 'lexicon';
+  | 'food';
 
 export interface HomeoHerbEntry {
   id: string;
@@ -372,7 +370,6 @@ export const ENCYCLOPEDIA_STATS = {
   allopathyCount: ENCYCLOPEDIA_ALLOPATHY.length,
   naturopathyCount: ENCYCLOPEDIA_NATUROPATHY.length,
   foodCount: ENCYCLOPEDIA_FOOD.length,
-  lexiconCount: ARABIC_LEXICON_ENTRIES.length,
   totalMedicinesAndHerbs:
     ENCYCLOPEDIA_HOMEO_HERBS.length +
     ENCYCLOPEDIA_ALLOPATHY.length +
