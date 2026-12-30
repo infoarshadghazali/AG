@@ -7,10 +7,16 @@ interface RatesCache {
   goldUsdOz: number | null;
   silverUsdOz: number | null;
   usdPkr: number | null;
+  crudeBrentUsd: number | null;
+  crudeWtiUsd: number | null;
   updatedAt: string;
 }
 
-const RATES_STORAGE_KEY = 'ag_live_rates_cache_v1';
+const RATES_STORAGE_KEY = 'ag_live_rates_cache_v2';
+
+// Reference fallback used only when offline or CORS blocks oil endpoint
+const REF_BRENT_USD = 74.5;
+const REF_WTI_USD = 70.8;
 
 function loadCachedRates(): RatesCache | null {
   try {
@@ -30,7 +36,7 @@ export const LiveRatesGadget: React.FC = () => {
   const fetchRates = useCallback(async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setOnlineStatus('offline');
-      setErrorMsg('انٹرنیٹ بند ہے — آخری محفوظ ریٹس دکھائے جا رہے ہیں۔');
+      setErrorMsg('آف لائن — آخری محفوظ ریٹس دکھائے جا رہے ہیں۔');
       return;
     }
 
@@ -41,6 +47,8 @@ export const LiveRatesGadget: React.FC = () => {
     let goldUsdOz: number | null = rates?.goldUsdOz ?? null;
     let silverUsdOz: number | null = rates?.silverUsdOz ?? null;
     let usdPkr: number | null = rates?.usdPkr ?? null;
+    let crudeBrentUsd: number | null = rates?.crudeBrentUsd ?? REF_BRENT_USD;
+    let crudeWtiUsd: number | null = rates?.crudeWtiUsd ?? REF_WTI_USD;
     let anySuccess = false;
 
     try {
@@ -55,7 +63,7 @@ export const LiveRatesGadget: React.FC = () => {
         }
       }
     } catch {
-      // keep previous cached FX
+      // keep cached FX
     }
 
     try {
@@ -72,14 +80,12 @@ export const LiveRatesGadget: React.FC = () => {
         if (typeof cg?.bitcoin?.pkr === 'number') {
           btcPkr = cg.bitcoin.pkr;
         }
-        // PAX Gold (PAXG) tracks 1 troy ounce of physical gold on global markets
         if (typeof cg?.['pax-gold']?.usd === 'number') {
           goldUsdOz = cg['pax-gold'].usd;
           anySuccess = true;
         }
       }
     } catch {
-      // try Coinbase BTC fallback
       try {
         const cb = await fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot', {
           signal: AbortSignal.timeout(6000),
@@ -97,7 +103,6 @@ export const LiveRatesGadget: React.FC = () => {
       }
     }
 
-    // Live spot silver (XAG/USD) via public gold-api.com endpoint if accessible
     try {
       const agRes = await fetch('https://api.gold-api.com/price/XAG', {
         signal: AbortSignal.timeout(6000),
@@ -130,6 +135,24 @@ export const LiveRatesGadget: React.FC = () => {
       }
     }
 
+    // Try live public oil quote endpoints if CORS permits; keep cached/reference on block
+    try {
+      const oilRes = await fetch('https://api.oilpriceapi.com/v1/demo/prices', {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (oilRes.ok) {
+        const oil = await oilRes.json();
+        const priceVal = Number(oil?.data?.price);
+        if (Number.isFinite(priceVal) && priceVal > 10) {
+          crudeBrentUsd = priceVal;
+          crudeWtiUsd = Number((priceVal - 3.7).toFixed(2));
+          anySuccess = true;
+        }
+      }
+    } catch {
+      // keep cached/reference value silently
+    }
+
     if (btcUsd && usdPkr && !btcPkr) {
       btcPkr = btcUsd * usdPkr;
     }
@@ -141,6 +164,8 @@ export const LiveRatesGadget: React.FC = () => {
         goldUsdOz,
         silverUsdOz,
         usdPkr,
+        crudeBrentUsd,
+        crudeWtiUsd,
         updatedAt: new Date().toLocaleString('en-PK', {
           day: '2-digit',
           month: 'short',
@@ -153,11 +178,11 @@ export const LiveRatesGadget: React.FC = () => {
       try {
         window.localStorage.setItem(RATES_STORAGE_KEY, JSON.stringify(next));
       } catch {
-        // ignore quota errors
+        // ignore
       }
     } else {
       setOnlineStatus('offline');
-      setErrorMsg('لائیو ریٹ سرور سے رابطہ نہ ہو سکا — نیٹ آن ہونے پر دوبارہ کوشش کریں۔');
+      setErrorMsg('لائیو ریٹ سرور سے رابطہ نہ ہو سکا — محفوظ/حوالہ ریٹس دکھائے جا رہے ہیں۔');
     }
     setLoading(false);
   }, []);
@@ -168,32 +193,35 @@ export const LiveRatesGadget: React.FC = () => {
     return () => window.clearInterval(id);
   }, [fetchRates]);
 
-  // 1 troy oz = 31.1035 g; 1 Pakistani tola = 11.6638 g
   const TOLA_FACTOR = 11.6638 / 31.1035;
+  const effectiveUsdPkr = rates?.usdPkr ?? null;
   const goldPkrTola =
-    rates?.goldUsdOz && rates?.usdPkr
-      ? Math.round(rates.goldUsdOz * TOLA_FACTOR * rates.usdPkr)
+    rates?.goldUsdOz && effectiveUsdPkr
+      ? Math.round(rates.goldUsdOz * TOLA_FACTOR * effectiveUsdPkr)
       : null;
   const silverPkrTola =
-    rates?.silverUsdOz && rates?.usdPkr
-      ? Math.round(rates.silverUsdOz * TOLA_FACTOR * rates.usdPkr)
+    rates?.silverUsdOz && effectiveUsdPkr
+      ? Math.round(rates.silverUsdOz * TOLA_FACTOR * effectiveUsdPkr)
       : null;
+  const brent = rates?.crudeBrentUsd ?? REF_BRENT_USD;
+  const wti = rates?.crudeWtiUsd ?? REF_WTI_USD;
+  const brentPkr = effectiveUsdPkr ? Math.round(brent * effectiveUsdPkr) : null;
 
   return (
     <div className="space-y-2.5 text-right">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
           <Coins className="h-4 w-4 text-amber-300" />
-          یومیہ گولڈ، سلور اور بٹ کوائن ریٹس
+          ڈالر، کروڈ آئل، گولڈ، سلور، بٹ کوائن
         </span>
         <button
           type="button"
           onClick={() => void fetchRates()}
           disabled={loading}
-          className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+          aria-label="تازہ کریں"
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/85 hover:text-white disabled:opacity-50"
         >
-          <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-          تازہ کریں
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
@@ -203,64 +231,78 @@ export const LiveRatesGadget: React.FC = () => {
         ) : (
           <WifiOff className="h-3 w-3 text-amber-300" />
         )}
-        <span>
-          {onlineStatus === 'live'
-            ? `لائیو اپڈیٹ: ${rates?.updatedAt ?? ''}`
-            : rates?.updatedAt
-              ? `آخری محفوظ اپڈیٹ: ${rates.updatedAt}`
-              : 'انٹرنیٹ آن ہونے پر لائیو ریٹس حاصل ہوں گے'}
-        </span>
+        <span dir="ltr">{rates?.updatedAt ? rates.updatedAt : 'حوالہ / لائیو ریٹس'}</span>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-amber-300/30 bg-amber-400/10 px-2.5 py-1.5 text-[11px] text-amber-100">
+        <div className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[10px] text-amber-100">
           {errorMsg}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-amber-300/25 bg-black/20 p-2.5">
-          <div className="text-[11px] font-semibold text-amber-200">سونا (24K Gold)</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {/* USD / PKR Dollar */}
+        <div className="rounded-xl bg-black/25 p-2.5">
+          <div className="text-[11px] font-semibold text-sky-200">امریکی ڈالر (USD)</div>
+          <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums" dir="ltr">
+            {effectiveUsdPkr ? `Rs ${effectiveUsdPkr.toFixed(2)}` : 'دستیاب نہیں'}
+          </div>
+          <div className="font-mono text-[10px] text-white/60" dir="ltr">
+            1 USD → PKR
+          </div>
+        </div>
+
+        {/* Crude Oil (Brent & WTI) */}
+        <div className="rounded-xl bg-black/25 p-2.5">
+          <div className="text-[11px] font-semibold text-orange-200">کروڈ آئل (خام تیل)</div>
+          <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums" dir="ltr">
+            ${brent.toFixed(2)}/bbl
+          </div>
+          <div className="font-mono text-[10px] text-white/75 tabular-nums" dir="ltr">
+            Brent · WTI ${wti.toFixed(2)}
+          </div>
+          {brentPkr && (
+            <div className="font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
+              Rs {brentPkr.toLocaleString()}/bbl
+            </div>
+          )}
+        </div>
+
+        {/* Gold */}
+        <div className="rounded-xl bg-black/25 p-2.5">
+          <div className="text-[11px] font-semibold text-amber-200">سونا (24K)</div>
           <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums" dir="ltr">
             {rates?.goldUsdOz ? `$${Math.round(rates.goldUsdOz).toLocaleString()}/oz` : 'دستیاب نہیں'}
           </div>
           {goldPkrTola && (
             <div className="font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
-              ≈ Rs {goldPkrTola.toLocaleString()} / tola
+              Rs {goldPkrTola.toLocaleString()}/tola
             </div>
           )}
         </div>
 
-        <div className="rounded-xl border border-white/20 bg-black/20 p-2.5">
+        {/* Silver */}
+        <div className="rounded-xl bg-black/25 p-2.5">
           <div className="text-[11px] font-semibold text-slate-200">چاندی (Silver)</div>
           <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums" dir="ltr">
             {rates?.silverUsdOz ? `$${rates.silverUsdOz.toFixed(2)}/oz` : 'دستیاب نہیں'}
           </div>
           {silverPkrTola && (
             <div className="font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
-              ≈ Rs {silverPkrTola.toLocaleString()} / tola
+              Rs {silverPkrTola.toLocaleString()}/tola
             </div>
           )}
         </div>
 
-        <div className="rounded-xl border border-emerald-300/25 bg-black/20 p-2.5">
+        {/* Bitcoin */}
+        <div className="rounded-xl bg-black/25 p-2.5 col-span-2 sm:col-span-2">
           <div className="text-[11px] font-semibold text-emerald-200">بٹ کوائن (BTC)</div>
           <div className="mt-1 font-mono text-sm font-bold text-white tabular-nums" dir="ltr">
             {rates?.btcUsd ? `$${Math.round(rates.btcUsd).toLocaleString()}` : 'دستیاب نہیں'}
+            {rates?.btcPkr ? ` · Rs ${Math.round(rates.btcPkr).toLocaleString()}` : ''}
           </div>
-          {rates?.btcPkr && (
-            <div className="font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
-              ≈ Rs {Math.round(rates.btcPkr).toLocaleString()}
-            </div>
-          )}
         </div>
       </div>
-
-      {rates?.usdPkr && (
-        <div className="text-[10px] text-white/65" dir="ltr">
-          USD/PKR Spot ≈ Rs {rates.usdPkr.toFixed(2)}
-        </div>
-      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {
+  Apple,
   ArrowRight,
   BookMarked,
   BookOpen,
@@ -19,11 +20,12 @@ import {
   AllopathyEncyclopediaEntry,
   ENCYCLOPEDIA_ALLOPATHY,
   ENCYCLOPEDIA_DISEASES,
+  ENCYCLOPEDIA_FOOD,
   ENCYCLOPEDIA_HERBS,
   ENCYCLOPEDIA_HOMEO,
   ENCYCLOPEDIA_NATUROPATHY,
-  ENCYCLOPEDIA_STATS,
   EncyclopediaTabId,
+  FoodEncyclopediaEntry,
   HomeoHerbEntry,
   NaturopathyEncyclopediaEntry,
 } from '../data/encyclopediaData';
@@ -35,10 +37,11 @@ interface EncyclopediaPageProps {
 
 const QUICK_CHIPS: Record<EncyclopediaTabId, string[]> = {
   diseases: ['میگرین', 'ذیابیطس', 'دمہ', 'دانت', 'معدہ', 'بلڈ پریشر', 'خارش', 'یرقان'],
-  homeopathy: ['Arnica', 'Belladonna', 'Nux Vomica', 'Sulphur', 'Pulsatilla', 'Rhus Tox', 'Bryonia', 'Aconite'],
+  homeopathy: ['Schwabe', 'Nosode', 'Arnica', 'Belladonna', 'Nux Vomica', 'Sulphur', 'Tuberculinum', 'Carcinosinum'],
   herbs: ['کلونجی', 'سونف', 'ہلدی', 'بادرنجبویہ', 'اسگند', 'شاہترہ', 'اجوائن', 'ملیٹھی'],
-  allopathy: ['Panadol', 'پیناڈول', 'Risek', 'Augmentin', 'پونستان', 'فلیجل', 'گلوکوفیج', 'نیکسم'],
+  allopathy: ['Panadol', 'پیناڈول', 'Cefixime', 'Ceftriaxone', 'Levofloxacin', 'Augmentin', 'Risek', 'Jardiance'],
   naturopathy: ['وٹامن D', 'میگنیشیم', 'زنک', 'وٹامن C', 'اومیگا', 'پروبائیوٹک', 'آئرن', 'پانی'],
+  food: ['سیب', 'کھجور', 'بادام', 'دال', 'چاول', 'دودھ', 'مچھلی', 'شہد'],
 };
 
 const MAX_RENDER = 50;
@@ -86,6 +89,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
   const [selectedHH, setSelectedHH] = useState<HomeoHerbEntry | null>(null);
   const [selectedAllo, setSelectedAllo] = useState<AllopathyEncyclopediaEntry | null>(null);
   const [selectedNat, setSelectedNat] = useState<NaturopathyEncyclopediaEntry | null>(null);
+  const [selectedFood, setSelectedFood] = useState<FoodEncyclopediaEntry | null>(null);
   const [copied, setCopied] = useState(false);
 
   const normQ = query.trim().toLowerCase();
@@ -126,6 +130,13 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
     });
   }, [normQ]);
 
+  const filteredFood = useMemo(() => {
+    return ENCYCLOPEDIA_FOOD.filter((e) => {
+      if (!normQ) return true;
+      return e.searchIndex.includes(normQ);
+    });
+  }, [normQ]);
+
   const copyText = (text: string) => {
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(true);
@@ -144,6 +155,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
     setSelectedHH(null);
     setSelectedAllo(null);
     setSelectedNat(null);
+    setSelectedFood(null);
   };
 
   // --- Full A-to-Z Reader: Disease ---
@@ -389,7 +401,89 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
     );
   }
 
-  // --- Main 5-Tab Directory View ---
+  // --- Full A-to-Z Reader: Food ---
+  if (selectedFood) {
+    const fullCopy = [
+      `${selectedFood.nameUr} (${selectedFood.nameEn})`,
+      `کیلوریز فی 100g: ${selectedFood.kcalPer100g} | پروٹین: ${selectedFood.protein}g | کارب: ${selectedFood.carbs}g | چکنائی: ${selectedFood.fat}g | فائبر: ${selectedFood.fiber}g | GI: ${selectedFood.glycemicIndex}`,
+      ...selectedFood.sections.map((s) => `\n${s.heading}:\n${s.body}`),
+      `\nٹاپ 5 کتب کے حوالے:`,
+      ...selectedFood.bookRefs.map((b, i) => `${i + 1}. ${b.bookTitle} (${b.author}): ${b.excerpt}`),
+    ].join('\n');
+
+    return (
+      <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedFood(null)}
+            className="min-h-[42px] px-3.5 rounded-xl bg-white border border-[#DCE6E1] text-[#1D4E42] text-sm font-extrabold flex items-center gap-1.5 hover:bg-[#F3F8F6]"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>فہرست پر واپس</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => copyText(fullCopy)}
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-[#9A3412] text-xs font-extrabold flex items-center gap-1.5"
+          >
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <span>{copied ? 'کاپی ہو گیا' : 'مضمون کاپی'}</span>
+          </button>
+        </div>
+
+        <article className="rounded-3xl bg-white border border-[#DCE6E1] shadow-sm p-5 sm:p-7 space-y-5">
+          <header className="border-b border-[#E6EEEA] pb-4 space-y-2">
+            <div className="text-xs font-extrabold text-[#C2410C]">
+              {selectedFood.categoryLabelUr} · {selectedFood.origin}
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#123D33]">{selectedFood.nameUr}</h2>
+            <p dir="ltr" className="text-xs sm:text-sm font-semibold text-[#5C726A] text-right">
+              {selectedFood.nameEn}
+            </p>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 text-center">
+              <div className="rounded-xl bg-[#FFF7ED] border border-[#FED7AA] p-2">
+                <div className="text-[10px] font-bold text-[#9A3412]">کیلوریز</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.kcalPer100g}</div>
+              </div>
+              <div className="rounded-xl bg-[#F7FAF9] border border-[#DCE6E1] p-2">
+                <div className="text-[10px] font-bold text-[#5C726A]">پروٹین</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.protein}g</div>
+              </div>
+              <div className="rounded-xl bg-[#F7FAF9] border border-[#DCE6E1] p-2">
+                <div className="text-[10px] font-bold text-[#5C726A]">کاربز</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.carbs}g</div>
+              </div>
+              <div className="rounded-xl bg-[#F7FAF9] border border-[#DCE6E1] p-2">
+                <div className="text-[10px] font-bold text-[#5C726A]">چکنائی</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.fat}g</div>
+              </div>
+              <div className="rounded-xl bg-[#F7FAF9] border border-[#DCE6E1] p-2">
+                <div className="text-[10px] font-bold text-[#5C726A]">فائبر</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.fiber}g</div>
+              </div>
+              <div className="rounded-xl bg-[#ECF7F3] border border-[#BFE0D4] p-2">
+                <div className="text-[10px] font-bold text-[#1B5548]">GI</div>
+                <div className="text-sm font-black text-[#123D33] tabular-nums">{selectedFood.glycemicIndex}</div>
+              </div>
+            </div>
+          </header>
+
+          {selectedFood.sections.map((sec) => (
+            <section key={sec.heading} className="space-y-1.5">
+              <h3 className="text-base sm:text-lg font-black text-[#C2410C]">{sec.heading}</h3>
+              <p className="text-sm sm:text-base text-[#273B34] leading-8 whitespace-pre-line">{sec.body}</p>
+            </section>
+          ))}
+
+          <BookRefsPanel refs={selectedFood.bookRefs} accentClass="text-[#C2410C]" />
+        </article>
+      </div>
+    );
+  }
+
+  // --- Main 6-Tab Directory View ---
   const activeCount =
     tab === 'diseases'
       ? filteredDiseases.length
@@ -399,7 +493,9 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           ? filteredHerbs.length
           : tab === 'allopathy'
             ? filteredAllo.length
-            : filteredNat.length;
+            : tab === 'naturopathy'
+              ? filteredNat.length
+              : filteredFood.length;
 
   const hasFilters = Boolean(query.trim() || diseaseFilter !== 'all');
 
@@ -408,13 +504,8 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-4">
       <section className="rounded-3xl bg-white border border-[#DCE6E1] shadow-xs p-4 sm:p-5 space-y-3.5">
-        <div className="flex items-start justify-between gap-2 flex-wrap">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">مکمل طبی انسائیکلوپیڈیا</h2>
-            <p className="text-xs text-[#556B63] mt-0.5 tabular-nums">
-              {ENCYCLOPEDIA_STATS.diseasesCount}+ امراض · {ENCYCLOPEDIA_STATS.homeoCount} ہومیو · {ENCYCLOPEDIA_STATS.herbsCount} ہربز · {ENCYCLOPEDIA_STATS.allopathyCount} ایلوپیتھک · {ENCYCLOPEDIA_STATS.naturopathyCount} نیچر تھراپی
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">انسائیکلوپیڈیا</h2>
           <div className="flex items-center gap-2">
             {hasFilters && (
               <button
@@ -430,8 +521,8 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           </div>
         </div>
 
-        {/* 5 Clean Primary Tabs (Homeo & Herbs completely separated) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-2xl bg-[#EEF3F1]">
+        {/* 6 Clean Separate Tabs */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#EEF3F1]">
           <button
             type="button"
             onClick={() => switchTab('diseases')}
@@ -451,7 +542,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             }`}
           >
             <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-            <span>ہومیو پیتھی</span>
+            <span>ہومیو ادویات</span>
           </button>
 
           <button
@@ -462,7 +553,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             }`}
           >
             <Leaf className="w-3.5 h-3.5 shrink-0" />
-            <span>ہربز / جڑی بوٹیاں</span>
+            <span>جڑی بوٹیاں</span>
           </button>
 
           <button
@@ -473,18 +564,29 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             }`}
           >
             <Pill className="w-3.5 h-3.5 shrink-0" />
-            <span>ایلوپیتھک</span>
+            <span>ایلوپیتھک ادویات</span>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('naturopathy')}
-            className={`col-span-2 sm:col-span-1 min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'naturopathy' ? 'bg-[#0F766E] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
             <Sun className="w-3.5 h-3.5 shrink-0" />
             <span>نیچر تھراپی</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('food')}
+            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'food' ? 'bg-[#C2410C] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
+            }`}
+          >
+            <Apple className="w-3.5 h-3.5 shrink-0" />
+            <span>خوراک</span>
           </button>
         </div>
 
@@ -497,14 +599,16 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               tab === 'diseases'
-                ? 'بیماری یا ذیلی قسم تلاش کریں (اردو / English)...'
+                ? 'بیماری یا ذیلی قسم تلاش کریں...'
                 : tab === 'homeopathy'
-                  ? 'ہومیو پیتھک دوا کا نام یا علامت تلاش کریں...'
+                  ? 'ہومیو دوا، شوابے یا نوسوڈ تلاش کریں...'
                   : tab === 'herbs'
-                    ? 'عام اردو جڑی بوٹی / ہرب کا نام لکھیں...'
+                    ? 'جڑی بوٹی یا ہرب تلاش کریں...'
                     : tab === 'allopathy'
-                      ? 'برانڈ یا جینرک نام تلاش کریں (مثلاً Panadol / پیراسیٹامول)...'
-                      : 'وٹامن، معدن یا قدرتی غذا تلاش کریں (مثلاً وٹامن D / زنک)...'
+                      ? 'برانڈ یا جینرک دوا تلاش کریں...'
+                      : tab === 'naturopathy'
+                        ? 'وٹامن، معدن یا قدرتی علاج تلاش کریں...'
+                        : 'خوراک، پھل، سبزی یا پکوان تلاش کریں...'
             }
             className="w-full min-h-[46px] pr-10 pl-10 rounded-2xl border border-[#CBD9D3] bg-[#FBFCFC] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1B5548]"
           />
@@ -534,45 +638,29 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           ))}
         </div>
 
-        {/* Sub-filter row */}
-        {tab === 'diseases' ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  {id: 'all', label: 'تمام'},
-                  {id: 'main', label: 'بنیادی امراض'},
-                  {id: 'sub', label: 'ذیلی اقسام'},
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setDiseaseFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                    diseaseFilter === f.id
-                      ? 'bg-[#EAF6F1] border-[#1B5548] text-[#123D33]'
-                      : 'bg-white border-[#DCE6E1] text-[#4C615A]'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <span className="text-xs font-bold text-[#5C726A] tabular-nums">{activeCount} نتائج</span>
-          </div>
-        ) : (
-          <div className="flex items-center justify-end pt-1">
-            <span className="text-xs font-bold text-[#5C726A] tabular-nums">
-              {activeCount}{' '}
-              {tab === 'homeopathy'
-                ? 'ہومیو پیتھک ادویات'
-                : tab === 'herbs'
-                  ? 'جڑی بوٹیاں / ہربز'
-                  : tab === 'allopathy'
-                    ? 'مقامی مارکیٹ ادویات'
-                    : 'وٹامنز و قدرتی علاج'}
-            </span>
+        {/* Disease sub-filter row (no result counts) */}
+        {tab === 'diseases' && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {(
+              [
+                {id: 'all', label: 'تمام'},
+                {id: 'main', label: 'بنیادی امراض'},
+                {id: 'sub', label: 'ذیلی اقسام'},
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setDiseaseFilter(f.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  diseaseFilter === f.id
+                    ? 'bg-[#EAF6F1] border-[#1B5548] text-[#123D33]'
+                    : 'bg-white border-[#DCE6E1] text-[#4C615A]'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
         )}
       </section>
@@ -688,6 +776,30 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             </button>
           ))}
 
+        {tab === 'food' &&
+          filteredFood.slice(0, MAX_RENDER).map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => setSelectedFood(e)}
+              className="w-full rounded-2xl bg-white hover:bg-[#FFF7ED] border border-[#FED7AA] p-4 text-right transition-colors shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-[#C2410C]">{e.categoryLabelUr}</div>
+                  <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{e.nameUr}</h3>
+                  <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
+                    {e.nameEn}
+                  </div>
+                </div>
+                <span className="text-xs font-bold text-[#C2410C] shrink-0 mt-1">مکمل مضمون ←</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed tabular-nums">
+                {e.kcalPer100g} kcal · پروٹین {e.protein}g · کاربز {e.carbs}g · فائبر {e.fiber}g · GI {e.glycemicIndex}
+              </p>
+            </button>
+          ))}
+
         {activeCount === 0 && (
           <div className="rounded-3xl bg-white border border-[#DCE6E1] p-10 text-center text-sm text-[#556B63]">
             اس تلاش کے مطابق کوئی مضمون نہیں ملا۔ براہِ کرم کوئی دوسرا نام لکھ کر دیکھیں۔
@@ -695,8 +807,8 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
         )}
 
         {activeCount > MAX_RENDER && (
-          <div className="text-center text-xs text-[#5C726A] py-2 tabular-nums">
-            مزید نتائج دیکھنے کے لیے تلاش کا خانہ استعمال کریں ({activeCount} میں سے پہلے {MAX_RENDER} دکھائے جا رہے ہیں)۔
+          <div className="text-center text-xs text-[#5C726A] py-2">
+            مزید نتائج دیکھنے کے لیے تلاش کا خانہ استعمال کریں۔
           </div>
         )}
       </div>

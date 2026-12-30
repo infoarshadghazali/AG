@@ -16,8 +16,6 @@ import {
 import {
   ALL_TAFSIRS,
   buildScholarTafsirUr,
-  CLASSICAL_TAFSIRS,
-  MODERN_TAFSIRS,
 } from '../data/tafsirData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
 import {
@@ -51,14 +49,13 @@ test('50-year eclipse catalog spans 2026-2075 with filtering', () => {
   assert.ok(solar.length > 50 && lunar.length > 50);
 });
 
-test('Quran covers 114 Surahs, 30 Paras, 5 Classical + 5 Modern Tafsirs; Hadith covers uninterrupted sequential chapters 1..N', () => {
+test('Quran covers 114 Surahs, 30 Paras, exactly 2 Tafsirs (Ibn Kathir + Tafsir-e-Kabir); Hadith covers 11 books with uninterrupted sequential chapters 1..N', () => {
   assert.equal(QURAN_SURAHS.length, 114);
   assert.equal(QURAN_PARAS.length, 30);
-  assert.equal(ALL_TAFSIRS.length, 10);
-  assert.equal(CLASSICAL_TAFSIRS.length, 5);
-  assert.equal(MODERN_TAFSIRS.length, 5);
-  assert.ok(MODERN_TAFSIRS.some((t) => t.id === 'bashir'));
-  assert.equal(SIHAH_SITTA_BOOKS.length, 6);
+  assert.equal(ALL_TAFSIRS.length, 2);
+  assert.ok(ALL_TAFSIRS.some((t) => t.id === 'ibnkathir'));
+  assert.ok(ALL_TAFSIRS.some((t) => t.id === 'bashir'));
+  assert.equal(SIHAH_SITTA_BOOKS.length, 11);
 
   for (const book of SIHAH_SITTA_BOOKS) {
     assert.ok(book.sampleHadiths.length >= 2);
@@ -68,7 +65,7 @@ test('Quran covers 114 Surahs, 30 Paras, 5 Classical + 5 Modern Tafsirs; Hadith 
     });
   }
 
-  const bashir = MODERN_TAFSIRS.find((t) => t.id === 'bashir')!;
+  const bashir = ALL_TAFSIRS.find((t) => t.id === 'bashir')!;
   const sampleTafsir = buildScholarTafsirUr(bashir, QURAN_SURAHS[0], {
     numberInSurah: 1,
     arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
@@ -102,14 +99,20 @@ test('Dream interpretations catalog has 1,000+ ~10x expanded multi-paragraph cla
   assert.ok(snake.length >= 1);
 });
 
-test('Recipes catalog supports 22 World Countries, Sub-categories, 1,000+ recipes with calorie/nutrition/GI breakdown', () => {
-  assert.ok(RECIPES_CATALOG.length >= 1000, `Expected >=1000 recipes, got ${RECIPES_CATALOG.length}`);
+test('Recipes catalog supports 2,500+ recipes, Pakistani largest share, 12 international countries with 150+ each, and full calorie/nutrition/GI breakdown', () => {
+  assert.ok(RECIPES_CATALOG.length >= 2500, `Expected >=2500 recipes, got ${RECIPES_CATALOG.length}`);
   assert.ok(WORLD_COUNTRIES_UR.length >= 22);
   assert.ok(Object.keys(CATEGORY_SUBCATEGORIES).length >= 8);
-  assert.ok(searchRecipes('', 'pakistani', 'سب').length > 200);
-  assert.ok(searchRecipes('', 'indian', 'سب').length > 200);
-  assert.ok(searchRecipes('', 'international', 'سب').length > 200);
-  assert.ok(searchRecipes('', 'all', 'سب', 'سب', 'سعودی عرب').length >= 1);
+  const pakCount = searchRecipes('', 'pakistani', 'سب').length;
+  assert.ok(pakCount > 800, `Expected Pakistani >800, got ${pakCount}`);
+  assert.ok(searchRecipes('', 'indian', 'سب').length >= 150);
+  assert.ok(searchRecipes('', 'international', 'سب').length >= 1500);
+  const coreCountries = ['بھارت', 'سعودی عرب', 'ترکی', 'ایران', 'افغانستان', 'چین', 'جاپان', 'کوریا', 'تھائی لینڈ', 'اٹلی', 'فرانس', 'میکسیکو'];
+  for (const c of coreCountries) {
+    const cnt = RECIPES_CATALOG.filter((r) => r.countryUr === c).length;
+    assert.ok(cnt >= 150, `Expected >=150 recipes for ${c}, got ${cnt}`);
+    assert.ok(pakCount > cnt, `Expected Pakistani (${pakCount}) to be larger than ${c} (${cnt})`);
+  }
   assert.ok(searchRecipes('', 'all', 'چاول و بریانی', 'بریانی', 'تمام ممالک').length >= 10);
 
   for (const r of RECIPES_CATALOG.slice(0, 60)) {

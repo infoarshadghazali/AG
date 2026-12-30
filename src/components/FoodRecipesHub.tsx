@@ -217,10 +217,13 @@ export const FoodRecipesHub: React.FC = () => {
     [cuisine, shuffleSeed],
   );
 
-  const filteredRecipes = useMemo(
-    () => searchRecipes(query, cuisine, category, subCategory, countryUr),
-    [query, cuisine, category, subCategory, countryUr],
-  );
+  const filteredRecipes = useMemo(() => {
+    const list = searchRecipes(query, cuisine, category, subCategory, countryUr);
+    if (tab === 'recipes' && cuisine !== 'pakistani' && countryUr === 'تمام ممالک') {
+      return list.filter((r) => r.cuisine !== 'pakistani');
+    }
+    return list;
+  }, [tab, query, cuisine, category, subCategory, countryUr]);
 
   const manualPickerOptions = useMemo(() => {
     const catFilter: RecipeCategory | 'سب' =
@@ -267,25 +270,18 @@ export const FoodRecipesHub: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-3.5 text-right">
-      {/* Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-4 sm:p-5 shadow-md flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg sm:text-xl font-black flex items-center gap-2">
-            <ChefHat className="w-5 h-5 text-[#FDE047]" />
-            خوراک، پکوان اور مینو پلانر
-          </h2>
-          <p className="text-xs text-[#CBEFE2] mt-0.5">
-            {RECIPES_CATALOG.length}+ تفصیلی تراکیب · کل و فی جزو کیلوریز · غذائیت و گلائسیمک انڈیکس · خودکار و مینول مینو
-          </p>
-        </div>
+      {/* Clean Header Banner (zero subtitles/counts) */}
+      <div className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-4 sm:p-5 shadow-md flex items-center gap-2">
+        <ChefHat className="w-5 h-5 text-[#FDE047]" />
+        <h2 className="text-lg sm:text-xl font-black">خوراک و پکوان</h2>
       </div>
 
-      {/* 4 Sub Tabs */}
+      {/* 4 Clean Sub Tabs (zero counts) */}
       <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white border border-[#DCE6E1] shadow-xs">
         {(
           [
-            {id: 'today', label: 'آج کیا پکائیں؟', icon: Sparkles},
-            {id: 'recipes', label: `تراکیب (${RECIPES_CATALOG.length}+)`, icon: UtensilsCrossed},
+            {id: 'today', label: 'کیا پکائیں', icon: Sparkles},
+            {id: 'recipes', label: 'تراکیب', icon: UtensilsCrossed},
             {id: 'planner', label: 'مینو پلانر', icon: CalendarDays},
             {id: 'calories', label: 'کیلوریز', icon: Flame},
           ] as const
@@ -308,8 +304,8 @@ export const FoodRecipesHub: React.FC = () => {
         })}
       </div>
 
-      {/* Cuisine Filter Bar */}
-      {tab !== 'calories' && (
+      {/* Cuisine Filter Bar (shown on Today & Planner tabs only) */}
+      {tab !== 'calories' && tab !== 'recipes' && (
         <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'pakistani', 'indian', 'international'] as const).map((c) => (
             <button
@@ -391,89 +387,140 @@ export const FoodRecipesHub: React.FC = () => {
         </div>
       )}
 
-      {/* ---------------- TAB 2: 1000+ RECIPES CATALOG ---------------- */}
+      {/* ---------------- TAB 2: RECIPES (پاکستانی -> sub-categories | انٹرنیشنل -> countries) ---------------- */}
       {tab === 'recipes' && (
         <div className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_190px] gap-2">
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#5E736B] absolute right-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(40);
-                }}
-                placeholder="ڈش کا نام، ملک یا جزو لکھیں (مثلاً: بریانی، کڑاہی، کبسہ، پاستہ)..."
-                className="w-full min-h-[42px] pr-9 pl-3 rounded-2xl border border-[#CBD9D2] bg-white text-xs sm:text-sm text-[#172824] outline-none focus:border-[#1B5548]"
-              />
-            </div>
-
-            <select
-              aria-label="ملک منتخب کریں"
-              value={countryUr}
-              onChange={(e) => {
-                setCountryUr(e.target.value);
+          {/* Two Main Buttons: پاکستانی vs انٹرنیشنل */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCuisine('pakistani');
+                setCountryUr('پاکستان');
+                setCategory('سب');
+                setSubCategory('سب');
                 setVisibleCount(40);
               }}
-              className="w-full min-h-[42px] px-3 rounded-2xl border border-[#CBD9D2] bg-white text-xs font-extrabold text-[#123D33] outline-none focus:border-[#1B5548]"
+              className={`min-h-[48px] rounded-2xl border text-sm font-black transition-all ${
+                cuisine === 'pakistani'
+                  ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-sm'
+                  : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
+              }`}
             >
-              {WORLD_COUNTRIES_UR.map((country) => (
-                <option key={country} value={country}>
-                  ملک: {country}
-                </option>
-              ))}
-            </select>
+              پاکستانی
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCuisine('all');
+                setCountryUr(countryUr === 'پاکستان' ? 'تمام ممالک' : countryUr);
+                setCategory('سب');
+                setSubCategory('سب');
+                setVisibleCount(40);
+              }}
+              className={`min-h-[48px] rounded-2xl border text-sm font-black transition-all ${
+                cuisine !== 'pakistani'
+                  ? 'bg-[#123D33] border-[#123D33] text-white shadow-sm'
+                  : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
+              }`}
+            >
+              انٹرنیشنل
+            </button>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {RECIPE_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setCategory(cat);
-                  setSubCategory('سب');
-                  setVisibleCount(40);
-                }}
-                className={`min-h-[30px] px-3 rounded-full text-xs font-bold shrink-0 whitespace-nowrap border ${
-                  category === cat
-                    ? 'bg-[#123D33] border-[#123D33] text-white'
-                    : 'bg-white border-[#DCE6E1] text-[#2C473E]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Search box */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#5E736B] absolute right-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisibleCount(40);
+              }}
+              placeholder="ڈش یا جزو تلاش کریں..."
+              className="w-full min-h-[42px] pr-9 pl-3 rounded-2xl border border-[#CBD9D2] bg-white text-xs sm:text-sm text-[#172824] outline-none focus:border-[#1B5548]"
+            />
           </div>
 
-          {category !== 'سب' && CATEGORY_SUBCATEGORIES[category] && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[11px] font-black text-[#1B5548]">ذیلی قسم:</span>
-              {(['سب', ...CATEGORY_SUBCATEGORIES[category]] as const).map((sub) => (
+          {/* Pakistani Sub-categories grid OR International Countries grid */}
+          {cuisine === 'pakistani' ? (
+            <div className="space-y-2">
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {RECIPE_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat);
+                      setSubCategory('سب');
+                      setVisibleCount(40);
+                    }}
+                    className={`min-h-[34px] px-3.5 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap border ${
+                      category === cat
+                        ? 'bg-[#1B5548] border-[#1B5548] text-white'
+                        : 'bg-white border-[#DCE6E1] text-[#2C473E]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {category !== 'سب' && CATEGORY_SUBCATEGORIES[category] && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['سب', ...CATEGORY_SUBCATEGORIES[category]] as const).map((sub) => (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => {
+                        setSubCategory(sub);
+                        setVisibleCount(40);
+                      }}
+                      className={`min-h-[30px] px-3 rounded-lg text-[11px] font-bold border ${
+                        subCategory === sub
+                          ? 'bg-[#123D33] border-[#123D33] text-white'
+                          : 'bg-[#F6FAF8] border-[#DCE6E1] text-[#2C473E]'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+              {WORLD_COUNTRIES_UR.filter(
+                (c) =>
+                  c !== 'پاکستان' &&
+                  (c === 'تمام ممالک' || RECIPES_CATALOG.filter((r) => r.countryUr === c).length >= 150),
+              ).map((country) => (
                 <button
-                  key={sub}
+                  key={country}
                   type="button"
                   onClick={() => {
-                    setSubCategory(sub);
+                    setCountryUr(country);
+                    setCuisine(country === 'بھارت' ? 'indian' : country === 'تمام ممالک' ? 'all' : 'international');
+                    setCategory('سب');
+                    setSubCategory('سب');
                     setVisibleCount(40);
                   }}
-                  className={`min-h-[28px] px-2.5 rounded-lg text-[11px] font-bold border ${
-                    subCategory === sub
+                  className={`${
+                    country === 'تمام ممالک' ? 'col-span-2 sm:col-span-3 md:col-span-4' : ''
+                  } min-h-[36px] px-2.5 rounded-xl border text-xs font-extrabold transition-colors ${
+                    countryUr === country
                       ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                      : 'bg-[#F6FAF8] border-[#DCE6E1] text-[#2C473E]'
+                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
                   }`}
                 >
-                  {sub}
+                  {country}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="text-[11px] font-bold text-[#52635D]">
-            کل نتائج: {filteredRecipes.length} تراکیب (کلک کر کے کیلوریز، غذائیت اور GI دیکھیں)
-          </div>
-
+          {/* Recipes List (no count banner!) */}
           <div className="space-y-2.5">
             {filteredRecipes.slice(0, visibleCount).map((r) => (
               <RecipeCard
@@ -491,7 +538,7 @@ export const FoodRecipesHub: React.FC = () => {
               onClick={() => setVisibleCount((n) => n + 60)}
               className="w-full min-h-[44px] rounded-2xl bg-[#EAF6F1] hover:bg-[#D7EEE5] border border-[#B6DDD0] text-[#144B3F] text-xs font-black"
             >
-              مزید تراکیب دکھائیں ({filteredRecipes.length - visibleCount} باقی)
+              مزید تراکیب دکھائیں
             </button>
           )}
         </div>

@@ -3,21 +3,34 @@ import test from 'node:test';
 import {
   ENCYCLOPEDIA_ALLOPATHY,
   ENCYCLOPEDIA_DISEASES,
+  ENCYCLOPEDIA_FOOD,
   ENCYCLOPEDIA_HERBS,
   ENCYCLOPEDIA_HOMEO,
   ENCYCLOPEDIA_NATUROPATHY,
   ENCYCLOPEDIA_STATS,
 } from '../data/encyclopediaData';
 
-test('Encyclopedia exposes 5 separate tabs with 500+ diseases, 250+ homeo, 160+ herbs, 160+ allopathy, and 50+ naturopathy', () => {
-  assert.ok(ENCYCLOPEDIA_DISEASES.length >= 500, `Expected >= 500 diseases, got ${ENCYCLOPEDIA_DISEASES.length}`);
+test('Encyclopedia exposes 6 separate expanded tabs: Diseases 1000+, Homeo 1000+ (Schwabe & Nosodes), Herbs 1000+, Allopathy 1500+ (3rd gen), Naturopathy 600+, Food 1000+', () => {
+  assert.ok(ENCYCLOPEDIA_DISEASES.length >= 1000, `Expected >= 1000 diseases, got ${ENCYCLOPEDIA_DISEASES.length}`);
   assert.equal(ENCYCLOPEDIA_STATS.diseasesCount, ENCYCLOPEDIA_DISEASES.length);
-  assert.ok(ENCYCLOPEDIA_HOMEO.length >= 250, `Expected >= 250 homeo, got ${ENCYCLOPEDIA_HOMEO.length}`);
-  assert.ok(ENCYCLOPEDIA_HERBS.length >= 160, `Expected >= 160 herbs, got ${ENCYCLOPEDIA_HERBS.length}`);
+  assert.ok(ENCYCLOPEDIA_HOMEO.length >= 1000, `Expected >= 1000 homeo, got ${ENCYCLOPEDIA_HOMEO.length}`);
+  assert.ok(ENCYCLOPEDIA_HERBS.length >= 1000, `Expected >= 1000 herbs, got ${ENCYCLOPEDIA_HERBS.length}`);
   assert.equal(ENCYCLOPEDIA_HOMEO.length, ENCYCLOPEDIA_STATS.homeoCount);
   assert.equal(ENCYCLOPEDIA_HERBS.length, ENCYCLOPEDIA_STATS.herbsCount);
-  assert.ok(ENCYCLOPEDIA_ALLOPATHY.length >= 160, `Expected >= 160 allopathy drugs, got ${ENCYCLOPEDIA_ALLOPATHY.length}`);
-  assert.ok(ENCYCLOPEDIA_NATUROPATHY.length >= 50, `Expected >= 50 naturopathy items, got ${ENCYCLOPEDIA_NATUROPATHY.length}`);
+  assert.ok(ENCYCLOPEDIA_ALLOPATHY.length >= 1500, `Expected >= 1500 allopathy drugs, got ${ENCYCLOPEDIA_ALLOPATHY.length}`);
+  assert.ok(ENCYCLOPEDIA_NATUROPATHY.length >= 600, `Expected >= 600 naturopathy items, got ${ENCYCLOPEDIA_NATUROPATHY.length}`);
+  assert.ok(ENCYCLOPEDIA_FOOD.length >= 1000, `Expected >= 1000 food items, got ${ENCYCLOPEDIA_FOOD.length}`);
+  assert.equal(ENCYCLOPEDIA_FOOD.length, ENCYCLOPEDIA_STATS.foodCount);
+});
+
+test('Homeopathy includes Schwabe range & Nosodes A-Z; Allopathy includes 3rd generation drugs', () => {
+  assert.ok(ENCYCLOPEDIA_HOMEO.some((h) => h.searchIndex.includes('schwabe')));
+  assert.ok(ENCYCLOPEDIA_HOMEO.some((h) => h.searchIndex.includes('biocombination')));
+  assert.ok(ENCYCLOPEDIA_HOMEO.some((h) => h.searchIndex.includes('tuberculinum')));
+  assert.ok(ENCYCLOPEDIA_HOMEO.some((h) => h.searchIndex.includes('carcinosinum')));
+  assert.ok(ENCYCLOPEDIA_ALLOPATHY.some((a) => a.searchIndex.includes('cefixime')));
+  assert.ok(ENCYCLOPEDIA_ALLOPATHY.some((a) => a.searchIndex.includes('ceftriaxone')));
+  assert.ok(ENCYCLOPEDIA_ALLOPATHY.some((a) => a.searchIndex.includes('3rd gen')));
 });
 
 test('Zero encyclopedia section headings contain forbidden words مالیکولر or جسمانی', () => {
@@ -27,6 +40,7 @@ test('Zero encyclopedia section headings contain forbidden words مالیکول�
     ...ENCYCLOPEDIA_HERBS.flatMap((h) => h.sections),
     ...ENCYCLOPEDIA_ALLOPATHY.flatMap((a) => a.sections),
     ...ENCYCLOPEDIA_NATUROPATHY.flatMap((n) => n.sections),
+    ...ENCYCLOPEDIA_FOOD.flatMap((f) => f.sections),
   ];
   for (const s of allSections) {
     assert.ok(!s.heading.includes('مالیکولر'), `Forbidden word in heading: ${s.heading}`);
@@ -34,7 +48,7 @@ test('Zero encyclopedia section headings contain forbidden words مالیکول�
   }
 });
 
-test('All encyclopedia medicine/herb/naturopathy entries carry Top 5 book references with excerpts', () => {
+test('All encyclopedia medicine/herb/naturopathy/food entries carry Top 5 book references with excerpts', () => {
   for (const h of [...ENCYCLOPEDIA_HOMEO, ...ENCYCLOPEDIA_HERBS]) {
     assert.equal(h.bookRefs.length, 5, `${h.id} expected 5 bookRefs`);
     assert.ok(h.usageGuide.length > 40, `${h.id} usageGuide too short`);
@@ -46,6 +60,10 @@ test('All encyclopedia medicine/herb/naturopathy entries carry Top 5 book refere
   for (const n of ENCYCLOPEDIA_NATUROPATHY) {
     assert.equal(n.bookRefs.length, 5, `${n.id} expected 5 bookRefs`);
     assert.ok(n.usageGuide.length > 40, `${n.id} usageGuide too short`);
+  }
+  for (const f of ENCYCLOPEDIA_FOOD) {
+    assert.equal(f.bookRefs.length, 5, `${f.id} expected 5 bookRefs`);
+    assert.ok(f.usageGuide.length > 40, `${f.id} usageGuide too short`);
   }
 });
 
@@ -63,7 +81,7 @@ test('Allopathy search resolves Panadol / Paracetamol / پیناڈول with EN+U
 });
 
 test('Herbs include common everyday Urdu names and deep multi-section prose', () => {
-  assert.ok(ENCYCLOPEDIA_HERBS.length >= 160);
+  assert.ok(ENCYCLOPEDIA_HERBS.length >= 1000);
   const kalonji = ENCYCLOPEDIA_HERBS.find((h) => h.searchIndex.includes('کلونجی'));
   const haldi = ENCYCLOPEDIA_HERBS.find((h) => h.searchIndex.includes('ہلدی'));
   assert.ok(kalonji, 'کلونجی missing from herbs');

@@ -33,6 +33,7 @@ import {startOfflineAutoSyncLoop} from './utils/offlineSyncEngine';
 const STORAGE_KEY = 'arshad_ghazali_homeo_cases_v1';
 const STORAGE_FONT_ID_KEY = 'ag_urdu_font_id_v1';
 const STORAGE_FONT_SIZE_KEY = 'ag_urdu_font_size_v1';
+const STORAGE_FONT_BOLD_KEY = 'ag_urdu_font_bold_v1';
 const STORAGE_CUSTOM_ALARMS_KEY = 'ag_custom_alarms_v1';
 const STORAGE_PRAYER_ALARMS_KEY = 'ag_prayer_alarms_v1';
 const STORAGE_CITY_KEY = 'ag_selected_city_v1';
@@ -278,6 +279,14 @@ export default function App() {
     }
   }, [fontId]);
 
+  const [isFontBold, setIsFontBold] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_FONT_BOLD_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
   useEffect(() => {
     document.documentElement.style.setProperty('--app-font-size', `${fontSizePx}px`);
     try {
@@ -286,6 +295,16 @@ export default function App() {
       // ignore
     }
   }, [fontSizePx]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--app-font-weight', isFontBold ? '700' : '400');
+    document.documentElement.classList.toggle('urdu-bold-active', isFontBold);
+    try {
+      localStorage.setItem(STORAGE_FONT_BOLD_KEY, isFontBold ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [isFontBold]);
 
   // Global Custom & Prayer Alarms
   const [prayerAlarms, setPrayerAlarms] = useState<Record<PrayerAlarmKey, boolean>>(() => {
@@ -812,8 +831,10 @@ export default function App() {
             onToggleEyeComfort={() => setEyeComfortOn((v) => !v)}
             fontId={fontId}
             fontSizePx={fontSizePx}
+            isFontBold={isFontBold}
             onChangeFont={setFontId}
             onChangeSize={setFontSizePx}
+            onToggleBold={() => setIsFontBold((v) => !v)}
             customAlarms={customAlarms}
             onChangeCustomAlarms={setCustomAlarms}
             onTestCustomAlarm={(lbl) => triggerCustomAlarm(lbl, new Date().toTimeString().slice(0, 5))}

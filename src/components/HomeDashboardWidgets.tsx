@@ -2,10 +2,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   AlarmClock,
   ArrowLeftRight,
-  Battery,
-  BatteryCharging,
   Calculator,
-  ChevronDown,
   Cloud,
   Coins,
   Droplets,
@@ -18,7 +15,6 @@ import {
   Timer,
   Type,
   Wind,
-  X,
 } from 'lucide-react';
 import {
   formatIslamicDateUr,
@@ -38,7 +34,7 @@ import {
 
 export type PrayerAlarmKey = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
-type GadgetPopupId =
+type InlineToolId =
   | 'currency'
   | 'rates'
   | 'calc'
@@ -89,6 +85,63 @@ function readCachedWeather(cityId: string): WeatherState {
   return DEFAULT_WEATHER;
 }
 
+/** Mobile-style bare Battery SVG icon with the charge percentage rendered INSIDE the battery glyph */
+const BatteryGlyphWithPct: React.FC<{
+  level: number | null;
+  charging: boolean | null;
+}> = ({level, charging}) => {
+  const pct = level !== null ? Math.max(0, Math.min(100, level)) : 100;
+  const fillColor = charging ? '#FDE047' : pct <= 20 ? '#F87171' : '#6EE7B7';
+  const fillWidth = Math.round((pct / 100) * 26);
+
+  return (
+    <svg
+      width="34"
+      height="18"
+      viewBox="0 0 34 18"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      {/* Outer battery body */}
+      <rect
+        x="1"
+        y="2"
+        width="28"
+        height="14"
+        rx="2.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="rgba(0,0,0,0.35)"
+      />
+      {/* Battery tip */}
+      <rect x="30" y="6" width="2.5" height="6" rx="1" fill="currentColor" />
+      {/* Dynamic fill */}
+      <rect
+        x="2"
+        y="3"
+        width={fillWidth}
+        height="12"
+        rx="1.5"
+        fill={fillColor}
+        fillOpacity="0.45"
+      />
+      {/* Percentage number inside the battery glyph */}
+      <text
+        x="15"
+        y="12.2"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize="8.2"
+        fontWeight="800"
+        fontFamily="JetBrains Mono, ui-monospace, monospace"
+      >
+        {pct}
+      </text>
+    </svg>
+  );
+};
+
 export interface HomeDashboardWidgetsProps {
   cityId: string;
   areaName: string;
@@ -102,8 +155,10 @@ export interface HomeDashboardWidgetsProps {
   onToggleEyeComfort: () => void;
   fontId: string;
   fontSizePx: number;
+  isFontBold?: boolean;
   onChangeFont: (id: string) => void;
   onChangeSize: (px: number) => void;
+  onToggleBold?: () => void;
   customAlarms: CustomAlarm[];
   onChangeCustomAlarms: (next: CustomAlarm[]) => void;
   onTestCustomAlarm: (label: string) => void;
@@ -114,10 +169,12 @@ export interface HomeDashboardWidgetsProps {
 }
 
 /**
- * Green Box Dashboard on Page 1:
- * - Resting state (collapsed): Shows ONLY Time, English Date, and Islamic Date.
- * - Clicking it expands inline (in place) to show the full dashboard widgets, weather gadgets, and bottom tools. Clicking again collapses it.
- * - Battery icon shows exact battery percentage text next to it.
+ * Minimal Inline Green Box Dashboard:
+ * - Zero modal popups; clicking the clock/date expands or shrinks in place.
+ * - Zero open/close text labels.
+ * - Bare icons only (no square/rounded boxes around icons).
+ * - Top status bar: Eye & Font on left, Signal & Battery-with-%-inside on right (mobile style).
+ * - Clicking any icon expands/collapses its panel inline inside the Green Box (single-active).
  */
 export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
   cityId,
@@ -130,8 +187,10 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
   onToggleEyeComfort,
   fontId,
   fontSizePx,
+  isFontBold = false,
   onChangeFont,
   onChangeSize,
+  onToggleBold,
   customAlarms,
   onChangeCustomAlarms,
   onTestCustomAlarm,
@@ -140,7 +199,7 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
   const [showFullAtmosphere, setShowFullAtmosphere] = useState(false);
   const [now, setNow] = useState<Date>(() => new Date());
   const [weather, setWeather] = useState<WeatherState>(() => readCachedWeather(cityId));
-  const [activePopup, setActivePopup] = useState<GadgetPopupId | null>(null);
+  const [activeTool, setActiveTool] = useState<InlineToolId | null>(null);
 
   const city = useMemo(
     () => PAKISTAN_CITIES.find((c) => c.id === cityId) || PAKISTAN_CITIES[0],
@@ -150,12 +209,10 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
   const activeLat = coordsOverride?.lat ?? city.lat;
   const activeLon = coordsOverride?.lon ?? city.lon;
 
-  // Instant load from per-city cache when city switches
   useEffect(() => {
     setWeather(readCachedWeather(cityId));
   }, [cityId]);
 
-  // Live clock tick every second
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
@@ -187,11 +244,10 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
         }
       }
     } catch {
-      // keep cached value silently
+      // silent cached fallback
     }
   }, [activeLat, activeLon, cityId]);
 
-  // Immediate silent update on mount + auto-refresh every 10 minutes (600,000 ms)
   useEffect(() => {
     void fetchWeather();
     const timer = window.setInterval(() => {
@@ -199,6 +255,20 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
     }, 600_000);
     return () => window.clearInterval(timer);
   }, [fetchWeather]);
+
+  const toggleTool = (id: InlineToolId) => {
+    setActiveTool((prev) => (prev === id ? null : id));
+  };
+
+  const toggleBox = () => {
+    setIsExpanded((prev) => {
+      if (prev) {
+        setActiveTool(null);
+        setShowFullAtmosphere(false);
+      }
+      return !prev;
+    });
+  };
 
   const timeText = now.toLocaleTimeString('en-US', {
     hour: '2-digit',
@@ -221,371 +291,278 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
   }, [now]);
 
   const islamicDate = useMemo(() => formatIslamicDateUr(now), [now]);
-
   const activeCustomAlarmsCount = customAlarms.filter((a) => a.enabled).length;
 
-  const bottomGadgetIcons: Array<{
-    id: GadgetPopupId;
+  const bottomTools: Array<{
+    id: InlineToolId;
     titleUr: string;
     icon: React.ComponentType<{className?: string}>;
     badge?: string;
   }> = [
     {id: 'currency', titleUr: 'کرنسی کنورٹر', icon: ArrowLeftRight},
-    {id: 'rates', titleUr: 'گولڈ اور کرپٹو ریٹس', icon: Coins},
+    {id: 'rates', titleUr: 'ڈالر، کروڈ آئل، گولڈ ریٹس', icon: Coins},
     {
       id: 'alarm',
-      titleUr: 'ذاتی الارم و یاددہانی',
+      titleUr: 'ذاتی الارم',
       icon: AlarmClock,
       badge: activeCustomAlarmsCount > 0 ? String(activeCustomAlarmsCount) : undefined,
     },
-    {id: 'timer', titleUr: 'اسٹاپ واچ اور ٹائمر', icon: Timer},
+    {id: 'timer', titleUr: 'ٹائمر', icon: Timer},
     {id: 'calc', titleUr: 'کیلکولیٹر', icon: Calculator},
   ];
 
-  const POPUP_TITLES: Record<GadgetPopupId, string> = {
-    currency: 'کرنسی کنورٹر (روزانہ لائیو ریٹس)',
-    rates: 'گولڈ، سلور اور کرپٹو ریٹس',
-    calc: 'اسٹینڈرڈ کیلکولیٹر',
-    timer: 'اسٹاپ واچ اور ٹائمر',
-    alarm: 'ذاتی الارم و یاددہانی',
-    font: 'اردو فونٹس اور سائز سیٹنگز',
-    battery: 'بیٹری ہیلتھ و اسٹیٹس',
-  };
-
-  const activePopupTitle = activePopup ? POPUP_TITLES[activePopup] || '' : '';
-
   return (
-    <>
-      {/* Green Box Dashboard Card (Collapsible In-Place) */}
-      <section
-        className="rounded-3xl bg-gradient-to-b from-[#174A3E] via-[#184F42] to-[#123B32] text-white shadow-lg border border-white/10 p-5 sm:p-6 text-center space-y-3 transition-all"
-      >
-        {/* Clickable Header Area: Always visible (Time, Dates, and Expand/Collapse prompt) */}
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label={isExpanded ? 'گرین باکس بند کریں' : 'گرین باکس کھولیں'}
-          onClick={() => setIsExpanded((prev) => !prev)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setIsExpanded((prev) => !prev);
-            }
-          }}
-          className="cursor-pointer space-y-1.5 outline-none select-none group"
-        >
-          {/* Time */}
-          <div
-            dir="ltr"
-            className="text-3xl sm:text-4xl font-black font-mono tracking-tight tabular-nums leading-none text-white drop-shadow-xs"
-          >
-            {timeText}
-          </div>
-          {/* English Date */}
-          <div dir="ltr" className="text-xs sm:text-sm font-semibold text-[#CBEFE2]">
-            {englishDate}
-          </div>
-          {/* Islamic Hijri Date */}
-          <div className="text-xs sm:text-sm font-extrabold text-[#FDE68A]">
-            {islamicDate}
+    <section
+      className="rounded-3xl bg-gradient-to-b from-[#174A3E] via-[#184F42] to-[#123B32] text-white shadow-lg border border-white/10 p-4 sm:p-5 text-center space-y-2.5 transition-all"
+    >
+      {/* Mobile-Style Top Status Bar (Bare icons only, NO boxes around icons):
+          dir="ltr" ensures Eye/Font sit strictly on Top-Left and Signal/Battery on Top-Right */}
+      {isExpanded && (
+        <div dir="ltr" className="flex items-center justify-between px-1 pb-1.5">
+          {/* Top-Left: Eye Protection & Font (bare icons) */}
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={onToggleEyeComfort}
+              aria-label="آئی کمفرٹ"
+              className={`p-1 transition-opacity hover:opacity-100 active:scale-90 ${
+                eyeComfortOn ? 'text-[#FDE047] opacity-100' : 'text-[#A7F3D0] opacity-85'
+              }`}
+            >
+              {eyeComfortOn ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleTool('font')}
+              aria-label="اردو فونٹس"
+              className={`p-1 transition-opacity hover:opacity-100 active:scale-90 ${
+                activeTool === 'font' ? 'text-[#FDE047] opacity-100' : 'text-[#A7F3D0] opacity-85'
+              }`}
+            >
+              <Type className="w-5 h-5" />
+            </button>
           </div>
 
-          {/* Prompt Toggle Hint */}
-          <div className="pt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#A7F3D0] group-hover:text-[#FDE047] transition-colors">
-            <span>{isExpanded ? 'گرین باکس سکیڑیں (بند کریں)' : 'مکمل تفصیلات اور گیجٹس کے لیے کلک کریں'}</span>
-            <ChevronDown
-              className={`w-4 h-4 transition-transform duration-200 ${
-                isExpanded ? 'rotate-180' : ''
+          {/* Top-Right: Signal & Battery glyph with percentage inside (bare icons) */}
+          <div className="flex items-center gap-3">
+            <span aria-label="سگنلز" className="text-[#6EE7B7] opacity-90">
+              <Signal className="w-4 h-4" />
+            </span>
+
+            <button
+              type="button"
+              onClick={() => toggleTool('battery')}
+              aria-label={`بیٹری ${battery.level ?? 100}%`}
+              className={`p-0.5 flex items-center transition-opacity hover:opacity-100 active:scale-90 ${
+                activeTool === 'battery' ? 'text-[#FDE047]' : 'text-white/95'
               }`}
-            />
+            >
+              <BatteryGlyphWithPct level={battery.level} charging={battery.charging} />
+            </button>
           </div>
         </div>
+      )}
 
-        {/* Expanded Content Section */}
-        {isExpanded && (
-          <div className="pt-3.5 border-t border-white/15 space-y-3.5 animate-in fade-in duration-200 text-right">
-            {/* Top Bar: Icons with NO text labels (Eye, Font, Signal, Battery with % text) */}
-            <div className="flex items-center justify-between pb-2.5 border-b border-white/12">
-              <div className="flex items-center gap-2">
-                {/* Eye Comfort Button */}
-                <button
-                  type="button"
-                  onClick={onToggleEyeComfort}
-                  title={eyeComfortOn ? 'آئی کمفرٹ موڈ آن ہے' : 'آئی کمفرٹ موڈ آف ہے'}
-                  aria-label="آئی کمفرٹ موڈ"
-                  className={`w-10 h-10 rounded-2xl border flex items-center justify-center transition-all ${
-                    eyeComfortOn
-                      ? 'bg-[#FDE047] text-[#172824] border-[#FDE047] shadow-xs'
-                      : 'bg-white/10 hover:bg-white/20 text-[#A7F3D0] border-white/15'
-                  }`}
-                >
-                  {eyeComfortOn ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
-                </button>
-
-                {/* Font Button */}
-                <button
-                  type="button"
-                  onClick={() => setActivePopup('font')}
-                  title="اردو فونٹ اور سائز سیٹنگز"
-                  aria-label="اردو فونٹس"
-                  className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center justify-center text-[#A7F3D0] transition-all shadow-xs"
-                >
-                  <Type className="w-5 h-5" />
-                </button>
-
-                {/* Signal Icon */}
-                <div
-                  title="نیٹ ورک سگنلز: آن لائن"
-                  className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#6EE7B7]"
-                >
-                  <Signal className="w-5 h-5" />
-                </div>
-
-                {/* Battery Icon with Percentage Text */}
-                <button
-                  type="button"
-                  onClick={() => setActivePopup('battery')}
-                  title={`بیٹری: ${battery.level !== null ? `${battery.level}%` : '100%'}`}
-                  aria-label="بیٹری اسٹیٹس"
-                  className="px-3 h-10 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center gap-1.5 text-white transition-all shadow-xs"
-                >
-                  {battery.charging ? (
-                    <BatteryCharging className="w-5 h-5 text-[#FDE047]" />
-                  ) : (
-                    <Battery className="w-5 h-5 text-[#A7F3D0]" />
-                  )}
-                  <span dir="ltr" className="text-xs font-mono font-black tabular-nums text-white">
-                    {battery.level !== null ? `${battery.level}%` : '100%'}
-                  </span>
-                </button>
-              </div>
-
-              {/* Collapse Button */}
-              <button
-                type="button"
-                onClick={() => setIsExpanded(false)}
-                title="سکیڑیں"
-                aria-label="سکیڑیں"
-                className="px-3 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white/90 flex items-center gap-1 transition-colors"
-              >
-                <span>بند کریں</span>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Coordinates: Placed between Date and Temperature */}
-            <div className="flex justify-center my-0.5">
-              <div
-                dir="ltr"
-                className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono font-bold text-[#A7F3D0] tabular-nums inline-flex items-center gap-1.5 shadow-xs"
-              >
-                <span>{activeLat.toFixed(4)}° N, {activeLon.toFixed(4)}° E</span>
-              </div>
-            </div>
-
-            {/* Weather 2 Gadgets: Temperature & Sky Condition */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {/* Gadget 1: Temperature */}
-              <div className="rounded-2xl bg-white/10 border border-white/15 p-2.5 sm:p-3 text-center shadow-xs">
-                <div className="text-[10px] font-bold text-[#A7F3D0]">درجہ حرارت</div>
-                <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-white mt-0.5" dir="ltr">
-                  {weather.tempC}°C
-                </div>
-              </div>
-
-              {/* Gadget 2: Sky Condition */}
-              <div className="rounded-2xl bg-white/10 border border-white/15 p-2.5 sm:p-3 text-center shadow-xs">
-                <div className="text-[10px] font-bold text-[#A7F3D0]">کیفیتِ آسمان</div>
-                <div className="text-sm sm:text-base font-extrabold text-[#FDE68A] mt-0.5 truncate">
-                  {weather.conditionUr || 'روشن آسمان'}
-                </div>
-              </div>
-            </div>
-
-            {/* Directly Below: "مکمل موسمی اور فضائی تفصیلات" Button */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowFullAtmosphere((prev) => !prev)}
-                className="w-full py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-[0.99] border border-white/20 text-xs font-black text-[#FDE047] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
-                aria-expanded={showFullAtmosphere}
-              >
-                <span>مکمل موسمی اور فضائی تفصیلات</span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    showFullAtmosphere ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {/* Collapsible Full Atmospheric Telemetry */}
-              {showFullAtmosphere && (
-                <div className="mt-2.5 p-3 rounded-2xl bg-black/25 border border-white/15 space-y-2.5 animate-in fade-in duration-150">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Gauge className="w-4 h-4 text-[#A7F3D0] mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">ہوا کا دباؤ (Pressure)</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.pressureHpa} hPa
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Droplets className="w-4 h-4 text-[#7DD3FC] mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">ہوا میں نمی (Humidity)</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.humidity}%
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Wind className="w-4 h-4 text-[#7DD3FC] mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">ہوا کی رفتار (Wind)</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.windKmh} km/h
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Sun className="w-4 h-4 text-[#FDBA74] mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">UV انڈیکس</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.uvIndex}
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Cloud className="w-4 h-4 text-white/80 mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">بادلوں کا تناسب</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.cloudCover}%
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-white/10 border border-white/15 p-2 space-y-0.5">
-                      <Thermometer className="w-4 h-4 text-[#FDE047] mx-auto" />
-                      <div className="text-[9px] text-[#CBEFE2] font-bold">محسوس درجہ حرارت</div>
-                      <div dir="ltr" className="text-xs font-black font-mono text-white">
-                        {weather.apparentC}°C
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-[11px] text-[#CBEFE2] text-center pt-1 border-t border-white/10">
-                    Open-Meteo لائیو فضائی سینسرز سے ہر 10 منٹ بعد خودکار اپڈیٹ
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Location Selector: City & Area centered (NO map pin icon) */}
-            <div className="pt-2 border-t border-white/12">
-              <div className="grid grid-cols-2 gap-2 w-full max-w-sm mx-auto">
-                <select
-                  aria-label="شہر منتخب کریں"
-                  value={cityId}
-                  onChange={(e) => onCityChange(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 rounded-xl bg-white/12 border border-white/20 text-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#A7E3CE]"
-                >
-                  {PAKISTAN_CITIES.map((c) => (
-                    <option key={c.id} value={c.id} className="text-[#18332C] bg-white">
-                      {c.nameUr} ({c.provinceUr})
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="علاقہ منتخب کریں"
-                  value={activeArea}
-                  onChange={(e) => onAreaChange(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 rounded-xl bg-white/12 border border-white/20 text-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#A7E3CE]"
-                >
-                  {city.areas.map((a) => (
-                    <option key={a} value={a} className="text-[#18332C] bg-white">
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Below Location: Remaining Bottom Icons (Currency, Gold, Personal Alarm, Timer, Calculator) */}
-            <div className="pt-2.5 border-t border-white/12">
-              <div className="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap">
-                {bottomGadgetIcons.map((tool) => {
-                  const Icon = tool.icon;
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      onClick={() => setActivePopup(tool.id)}
-                      title={tool.titleUr}
-                      aria-label={tool.titleUr}
-                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center justify-center text-white transition-all shadow-xs relative"
-                    >
-                      <Icon className="w-5 h-5 text-[#A7F3D0]" />
-                      {tool.badge && (
-                        <span className="absolute -top-1 -right-1 px-1 rounded-full bg-amber-400 text-[#172824] text-[9px] font-black font-mono">
-                          {tool.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Sub-modals for Gadgets (Currency, Rates, Calc, Timer, Alarm, Font, Battery) */}
-      {activePopup && (
+      {/* Clickable Clock & Date Header (zero helper text) */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={isExpanded}
+        aria-label="گرین باکس"
+        onClick={toggleBox}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleBox();
+          }
+        }}
+        className="cursor-pointer space-y-1 outline-none select-none py-1"
+      >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activePopupTitle}
-          onClick={() => setActivePopup(null)}
-          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3"
+          dir="ltr"
+          className="text-3xl sm:text-4xl font-black font-mono tracking-tight tabular-nums leading-none text-white"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#174A3E] to-[#10352C] border border-white/20 text-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          {timeText}
+        </div>
+        <div dir="ltr" className="text-xs sm:text-sm font-semibold text-[#CBEFE2]">
+          {englishDate}
+        </div>
+        <div className="text-xs sm:text-sm font-extrabold text-[#FDE68A]">
+          {islamicDate}
+        </div>
+      </div>
+
+      {/* Inline Expanded Content */}
+      {isExpanded && (
+        <div className="pt-2.5 border-t border-white/15 space-y-3 text-right">
+          {/* Coordinates between Date & Weather */}
+          <div className="flex justify-center">
+            <span
+              dir="ltr"
+              className="text-[11px] font-mono font-bold text-[#A7F3D0] tabular-nums"
+            >
+              {activeLat.toFixed(4)}° N, {activeLon.toFixed(4)}° E
+            </span>
+          </div>
+
+          {/* 2 Weather Badges: Temperature & Sky Condition (click expands/shrinks full weather inline) */}
+          <button
+            type="button"
+            onClick={() => setShowFullAtmosphere((prev) => !prev)}
+            aria-expanded={showFullAtmosphere}
+            className="w-full grid grid-cols-2 gap-2.5 text-center cursor-pointer"
           >
-            {/* Modal Header */}
-            <div className="px-4 py-3 bg-black/20 border-b border-white/15 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-black text-[#FDE047]">{activePopupTitle}</h3>
-              <button
-                type="button"
-                aria-label="بند کریں"
-                onClick={() => setActivePopup(null)}
-                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            <div className="rounded-2xl bg-white/10 p-2.5">
+              <div className="text-[10px] font-bold text-[#A7F3D0]">درجہ حرارت</div>
+              <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-white mt-0.5" dir="ltr">
+                {weather.tempC}°C
+              </div>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-4 max-h-[80dvh] overflow-y-auto">
-              {activePopup === 'currency' && <CurrencyConverterGadget dark />}
-              {activePopup === 'rates' && <LiveRatesGadget />}
-              {activePopup === 'calc' && <CalculatorGadget />}
-              {activePopup === 'timer' && <StopwatchTimerGadget />}
-              {activePopup === 'alarm' && (
+            <div className="rounded-2xl bg-white/10 p-2.5">
+              <div className="text-[10px] font-bold text-[#A7F3D0]">کیفیتِ آسمان</div>
+              <div className="text-sm sm:text-base font-extrabold text-[#FDE68A] mt-0.5 truncate">
+                {weather.conditionUr || 'روشن آسمان'}
+              </div>
+            </div>
+          </button>
+
+          {/* Inline Full Weather Details */}
+          {showFullAtmosphere && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center pt-1">
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Gauge className="w-4 h-4 text-[#A7F3D0] mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">ہوا کا دباؤ</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.pressureHpa} hPa
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Droplets className="w-4 h-4 text-[#7DD3FC] mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">نمی</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.humidity}%
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Wind className="w-4 h-4 text-[#7DD3FC] mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">ہوا کی رفتار</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.windKmh} km/h
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Sun className="w-4 h-4 text-[#FDBA74] mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">UV انڈیکس</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.uvIndex}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Cloud className="w-4 h-4 text-white/80 mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">بادل</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.cloudCover}%
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-black/20 p-2 space-y-0.5">
+                <Thermometer className="w-4 h-4 text-[#FDE047] mx-auto" />
+                <div className="text-[9px] text-[#CBEFE2] font-bold">محسوس</div>
+                <div dir="ltr" className="text-xs font-black font-mono text-white">
+                  {weather.apparentC}°C
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* City & Area Centered Selector */}
+          <div className="grid grid-cols-2 gap-2 w-full max-w-sm mx-auto pt-1">
+            <select
+              aria-label="شہر منتخب کریں"
+              value={cityId}
+              onChange={(e) => onCityChange(e.target.value)}
+              className="w-full min-h-[38px] px-2.5 rounded-xl bg-white/12 text-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#A7E3CE]"
+            >
+              {PAKISTAN_CITIES.map((c) => (
+                <option key={c.id} value={c.id} className="text-[#18332C] bg-white">
+                  {c.nameUr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="علاقہ منتخب کریں"
+              value={activeArea}
+              onChange={(e) => onAreaChange(e.target.value)}
+              className="w-full min-h-[38px] px-2.5 rounded-xl bg-white/12 text-white text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-[#A7E3CE]"
+            >
+              {city.areas.map((a) => (
+                <option key={a} value={a} className="text-[#18332C] bg-white">
+                  {a}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Bottom Bar: BARE icons only (no boxes around them!) */}
+          <div className="flex items-center justify-around pt-2.5 border-t border-white/12">
+            {bottomTools.map((tool) => {
+              const Icon = tool.icon;
+              const isActive = activeTool === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => toggleTool(tool.id)}
+                  title={tool.titleUr}
+                  aria-label={tool.titleUr}
+                  aria-expanded={isActive}
+                  className={`relative p-1.5 transition-all active:scale-90 ${
+                    isActive ? 'text-[#FDE047] scale-110' : 'text-[#A7F3D0] hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  {tool.badge && (
+                    <span className="absolute -top-0.5 -right-1 px-1 rounded-full bg-amber-400 text-[#172824] text-[8px] font-black font-mono leading-tight">
+                      {tool.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Inline Active Tool Panel (expands directly inside the Green Box, NO modal popup!) */}
+          {activeTool && (
+            <div className="rounded-2xl bg-black/25 p-3.5 text-right border border-white/10">
+              {activeTool === 'currency' && <CurrencyConverterGadget dark />}
+              {activeTool === 'rates' && <LiveRatesGadget />}
+              {activeTool === 'calc' && <CalculatorGadget />}
+              {activeTool === 'timer' && <StopwatchTimerGadget />}
+              {activeTool === 'alarm' && (
                 <CustomAlarmGadget
                   alarms={customAlarms}
                   onChange={onChangeCustomAlarms}
                   onTestRing={onTestCustomAlarm}
                 />
               )}
-              {activePopup === 'font' && (
+              {activeTool === 'font' && (
                 <FontSettingsGadget
                   fontId={fontId}
                   fontSizePx={fontSizePx}
+                  isBold={isFontBold}
                   onChangeFont={onChangeFont}
                   onChangeSize={onChangeSize}
+                  onToggleBold={onToggleBold}
                 />
               )}
-              {activePopup === 'battery' && (
+              {activeTool === 'battery' && (
                 <BatteryHealthGadget
                   level={battery.level}
                   charging={battery.charging}
@@ -593,9 +570,9 @@ export const HomeDashboardWidgets: React.FC<HomeDashboardWidgetsProps> = ({
                 />
               )}
             </div>
-          </div>
+          )}
         </div>
       )}
-    </>
+    </section>
   );
 };

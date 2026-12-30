@@ -123,9 +123,9 @@ async function syncCoreIslamicBooks(): Promise<void> {
     ]);
     // Pre-cache Surah Al-Fatiha Ayah 1 live Urdu tafsir books cleanly
     const ibnKathir = ALL_TAFSIRS.find((t) => t.id === 'ibnkathir');
-    const thanvi = ALL_TAFSIRS.find((t) => t.id === 'thanvi');
+    const bashir = ALL_TAFSIRS.find((t) => t.id === 'bashir');
     if (ibnKathir) await fetchLiveAyahTafsir(ibnKathir, 1, 1);
-    if (thanvi) await fetchLiveAyahTafsir(thanvi, 1, 1);
+    if (bashir) await fetchLiveAyahTafsir(bashir, 1, 1);
   } catch {
     // silent offline skip
   }

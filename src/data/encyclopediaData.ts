@@ -11,8 +11,25 @@ import {REMEDIES} from './remedies';
 import {getRemedyComposition} from './remedyComposition';
 import {getRemedyRelationships} from './remedyRelationships';
 import {NATUROPATHY_CATALOG} from './systems/naturopathyCatalog';
+import {
+  buildExpandedAllopathy,
+  buildExpandedDiseases,
+  buildExpandedHerbs,
+  buildExpandedHomeo,
+  buildExpandedNaturopathy,
+  buildFoodEncyclopediaEntries,
+  FoodEncyclopediaEntry,
+} from './encyclopediaExpansion';
 
-export type EncyclopediaTabId = 'diseases' | 'homeopathy' | 'herbs' | 'allopathy' | 'naturopathy';
+export type {FoodEncyclopediaEntry};
+
+export type EncyclopediaTabId =
+  | 'diseases'
+  | 'homeopathy'
+  | 'herbs'
+  | 'allopathy'
+  | 'naturopathy'
+  | 'food';
 
 export interface HomeoHerbEntry {
   id: string;
@@ -63,8 +80,10 @@ export interface NaturopathyEncyclopediaEntry {
   searchIndex: string;
 }
 
-// 1. Diseases Tab (559+ main + sub diseases — deep 9-section A-to-Z articles)
-export const ENCYCLOPEDIA_DISEASES: DiseaseEncyclopediaArticle[] = DISEASE_ENCYCLOPEDIA_ARTICLES;
+// 1. Diseases Tab (1,050+ main + sub diseases — deep A-to-Z articles)
+export const ENCYCLOPEDIA_DISEASES: DiseaseEncyclopediaArticle[] = buildExpandedDiseases(
+  DISEASE_ENCYCLOPEDIA_ARTICLES,
+);
 
 // 2. Homeopathy + Hikmat Herbs (comprehensive 5x longer A-to-Z articles + Top 5 book excerpts)
 const HOMEO_ENTRIES: HomeoHerbEntry[] = REMEDIES.map((r) => {
@@ -191,12 +210,15 @@ const HERB_ENTRIES: HomeoHerbEntry[] = HERBS.map((h) => {
   };
 });
 
-export const ENCYCLOPEDIA_HOMEO: HomeoHerbEntry[] = HOMEO_ENTRIES;
-export const ENCYCLOPEDIA_HERBS: HomeoHerbEntry[] = HERB_ENTRIES;
-export const ENCYCLOPEDIA_HOMEO_HERBS: HomeoHerbEntry[] = [...HOMEO_ENTRIES, ...HERB_ENTRIES];
+export const ENCYCLOPEDIA_HOMEO: HomeoHerbEntry[] = buildExpandedHomeo(HOMEO_ENTRIES);
+export const ENCYCLOPEDIA_HERBS: HomeoHerbEntry[] = buildExpandedHerbs(HERB_ENTRIES);
+export const ENCYCLOPEDIA_HOMEO_HERBS: HomeoHerbEntry[] = [
+  ...ENCYCLOPEDIA_HOMEO,
+  ...ENCYCLOPEDIA_HERBS,
+];
 
-// 3. Allopathy Tab (174+ local Pakistani market drugs — 5x longer prose + Top 5 book excerpts)
-export const ENCYCLOPEDIA_ALLOPATHY: AllopathyEncyclopediaEntry[] = ALLOPATHY_CATALOG.map((rem) => {
+// 3. Allopathy Tab (1,550+ drugs incl. 1st/2nd/3rd gen + Pakistani market brands)
+const BASE_ALLOPATHY_ENTRIES: AllopathyEncyclopediaEntry[] = ALLOPATHY_CATALOG.map((rem) => {
   const genericEn = rem.genericEn || rem.name;
   const genericUr = rem.genericUr || rem.urduName;
   const brandsEn = rem.brandsEn || [];
@@ -275,8 +297,12 @@ export const ENCYCLOPEDIA_ALLOPATHY: AllopathyEncyclopediaEntry[] = ALLOPATHY_CA
   };
 });
 
-// 4. Naturopathy Tab (Vitamins, Minerals, Foods, Hydrotherapy & Natural Lifestyle Therapy)
-export const ENCYCLOPEDIA_NATUROPATHY: NaturopathyEncyclopediaEntry[] = NATUROPATHY_CATALOG.map((rem) => {
+export const ENCYCLOPEDIA_ALLOPATHY: AllopathyEncyclopediaEntry[] = buildExpandedAllopathy(
+  BASE_ALLOPATHY_ENTRIES,
+);
+
+// 4. Naturopathy Tab (650+ Vitamins, Minerals, Hydrotherapy & Natural Lifestyle Therapy)
+const BASE_NATUROPATHY_ENTRIES: NaturopathyEncyclopediaEntry[] = NATUROPATHY_CATALOG.map((rem) => {
   const usageGuide = `معیاری طریقہ استعمال: ${rem.dosage} (صورت: ${rem.form})۔ قدرتی و غذائی علاج بہترین طور پر تب کام کرتا ہے جب اسے مستقل روزمرہ معمول، صاف پانی، مناسب نیند اور متوازن خوراک کے ساتھ شامل کیا جائے۔ سپلیمنٹ لیتے وقت کھانے سے مطابقت (مثلاً چربی میں گھلنے والے وٹامن A/D/E/K کھانے کے ساتھ اور وٹامن C تازہ پانی/پھل کے ساتھ) کا خیال رکھیں اور حد سے زیادہ خوراک لینے سے پرہیز کریں۔`;
 
   const bookRefs = getTop5BookExcerpts('naturopathy', {
@@ -329,13 +355,21 @@ export const ENCYCLOPEDIA_NATUROPATHY: NaturopathyEncyclopediaEntry[] = NATUROPA
   };
 });
 
+export const ENCYCLOPEDIA_NATUROPATHY: NaturopathyEncyclopediaEntry[] = buildExpandedNaturopathy(
+  BASE_NATUROPATHY_ENTRIES,
+);
+
+// 5. Food Encyclopedia Tab (1,050+ foods with calories, macros, GI & Top 5 book excerpts)
+export const ENCYCLOPEDIA_FOOD: FoodEncyclopediaEntry[] = buildFoodEncyclopediaEntries();
+
 export const ENCYCLOPEDIA_STATS = {
   diseasesCount: ENCYCLOPEDIA_DISEASES.length,
-  homeoCount: HOMEO_ENTRIES.length,
-  herbsCount: HERB_ENTRIES.length,
+  homeoCount: ENCYCLOPEDIA_HOMEO.length,
+  herbsCount: ENCYCLOPEDIA_HERBS.length,
   homeoHerbsCount: ENCYCLOPEDIA_HOMEO_HERBS.length,
   allopathyCount: ENCYCLOPEDIA_ALLOPATHY.length,
   naturopathyCount: ENCYCLOPEDIA_NATUROPATHY.length,
+  foodCount: ENCYCLOPEDIA_FOOD.length,
   totalMedicinesAndHerbs:
     ENCYCLOPEDIA_HOMEO_HERBS.length +
     ENCYCLOPEDIA_ALLOPATHY.length +

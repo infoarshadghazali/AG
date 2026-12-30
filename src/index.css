@@ -25,6 +25,7 @@
 :root {
   --active-urdu-font: "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif;
   --app-font-size: 16.5px;
+  --app-font-weight: 400;
 }
 
 @layer base {
@@ -41,6 +42,18 @@
     overflow-x: hidden;
     min-height: 100dvh;
     font-family: var(--active-urdu-font);
+    font-weight: var(--app-font-weight);
+  }
+
+  html.urdu-bold-active body,
+  html.urdu-bold-active button,
+  html.urdu-bold-active p,
+  html.urdu-bold-active span,
+  html.urdu-bold-active div,
+  html.urdu-bold-active input,
+  html.urdu-bold-active select,
+  html.urdu-bold-active textarea {
+    font-weight: 700 !important;
   }
 
   button,

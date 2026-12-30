@@ -9,6 +9,8 @@ export interface TafsirScholarMeta {
   bookUr: string;
   shortUr: string;
   centuryUr: string;
+  volumesCount: number;
+  volumesLabelUr: string;
   methodologyUr: string;
   focusUr: string;
   /** Verified genuine URDU CDN / Quran.com API identifiers */
@@ -17,131 +19,66 @@ export interface TafsirScholarMeta {
 }
 
 /**
- * Top 5 Classical + Top 5 Modern Mufassireen & Tafsirs (including Mirza Bashiruddin Mahmood's Tafsir-e-Kabir).
- * Live API fetches ONLY verified Urdu editions, while offline & every Ayah renders word-for-word (لفظ بہ لفظ) + complete Urdu Tafsir book text.
+ * Exactly 2 Comprehensive Urdu Tafsirs per user specification:
+ * 1. تفسیر ابنِ کثیر (امام حافظ عماد الدین ابنِ کثیرؒ) — 5 جلدیں
+ * 2. تفسیرِ کبیر (حضرت مرزا بشیر الدین محمود احمدؓ) — 10 جلدیں
  */
 export const ALL_TAFSIRS: TafsirScholarMeta[] = [
-  // ================= 5 ٹاپ قدیم (کلاسیکی) تفاسیر =================
   {
     id: 'ibnkathir',
     era: 'classical',
     scholarUr: 'امام حافظ عماد الدین ابنِ کثیرؒ',
-    bookUr: 'تفسیر القرآن العظیم (تفسیر ابنِ کثیر)',
+    bookUr: 'تفسیر ابنِ کثیر',
     shortUr: 'تفسیر ابنِ کثیر',
     centuryUr: 'آٹھویں صدی ہجری (774ھ)',
+    volumesCount: 5,
+    volumesLabelUr: 'جلد 1 تا 5',
     methodologyUr:
       'تفسیر بالماثور کا مستند شاہکار: قرآن کی تفسیر قرآن، صحیح احادیثِ نبویؐ اور اقوالِ صحابہؓ و تابعینؒ کی روشنی میں۔',
-    focusUr: 'صحیح احادیثِ نبویؐ اور اقوالِ سلف سے مستند تشریح',
+    focusUr: 'صحیح احادیثِ نبویؐ اور اقوالِ سلف سے لفظ بہ لفظ تشریح',
     cdnSlug: 'tafseer-ibn-e-kaseer-urdu',
     quranComId: 160,
   },
   {
-    id: 'tabari',
-    era: 'classical',
-    scholarUr: 'امام محمد بن جریر الطبریؒ',
-    bookUr: 'جامع البیان عن تأویل آی القرآن (تفسیر طبری)',
-    shortUr: 'تفسیر طبری',
-    centuryUr: 'تیسری/چوتھی صدی ہجری (310ھ)',
-    methodologyUr:
-      'امّ التفاسیر: مستند اسناد کے ساتھ صحابہؓ و تابعینؒ کے روایتی اقوال، عربی لغت، قدیم شاعری اور قراءاتِ سبعہ کا تقابلی جائزہ۔',
-    focusUr: 'قدیم روایاتِ سلف، اسناد اور راجح لغوی معنی کا تعین',
-  },
-  {
-    id: 'qurtubi',
-    era: 'classical',
-    scholarUr: 'امام شمس الدین القرطبیؒ',
-    bookUr: 'الجامع لأحکام القرآن (تفسیر قرطبی)',
-    shortUr: 'تفسیر قرطبی',
-    centuryUr: 'ساتویں صدی ہجری (671ھ)',
-    methodologyUr:
-      'آیاتِ قرآنی سے مستنبط فقہی احکام، مذاہبِ اربعہ کے دلائل، شانِ نزول، لغتِ عرب اور عملی اخلاقی مسائل کا جامع بیان۔',
-    focusUr: 'فقہی احکام، شرعی مسائل اور عملی زندگی کی رہنمائی',
-  },
-  {
-    id: 'razi',
-    era: 'classical',
-    scholarUr: 'امام فخر الدین الرازیؒ',
-    bookUr: 'مفاتیح الغیب (تفسیرِ کبیر رازی)',
-    shortUr: 'تفسیر کبیر (رازی)',
-    centuryUr: 'چھٹی صدی ہجری (606ھ)',
-    methodologyUr:
-      'آیات و سورتوں کا باہمی عقلی ربط (مناسبات)، توحید و نبوت کے منطقی دلائل اور سائنسی و باطنی حکمتوں کا گہرا تجزیہ۔',
-    focusUr: 'نظمِ آیات، عقلی و سائنسی استدلال اور معانی کی گہرائی',
-  },
-  {
-    id: 'jalalayn',
-    era: 'classical',
-    scholarUr: 'امام جلال الدین محلی و امام جلال الدین سیوطیؒ',
-    bookUr: 'تفسیر الجلالین',
-    shortUr: 'تفسیر جلالین',
-    centuryUr: 'نویں صدی ہجری (911ھ)',
-    methodologyUr:
-      'الفاظِ قرآنی کے عین مطابق صرفی، نحوی، قراءتی اور براہِ راست معنوی حل کا سب سے جامع و معتبر متن۔',
-    focusUr: 'الفاظ کا براہِ راست لفظی و نحوی حل اور مکمل مفہوم',
-  },
-
-  // ================= 5 ٹاپ جدید (معاصر) تفاسیر =================
-  {
     id: 'bashir',
     era: 'modern',
-    scholarUr: 'مرزا بشیر الدین محمود',
+    scholarUr: 'حضرت مرزا بشیر الدین محمود احمدؓ',
     bookUr: 'تفسیرِ کبیر',
-    shortUr: 'تفسیرِ کبیر (مرزا بشیر)',
-    centuryUr: 'چودھویں صدی ہجری (بیسویں صدی عیسوی)',
+    shortUr: 'تفسیرِ کبیر',
+    centuryUr: 'چودھویں صدی ہجری (دس جلدیں)',
+    volumesCount: 10,
+    volumesLabelUr: 'جلد 1 تا 10',
     methodologyUr:
-      'عربی الفاظ کے مادوں، آیات و سورتوں کے تسلسل، سابقہ صحائف کے تقابل اور جدید عقلی و تاریخی نکات پر مشتمل دس جلدوں کا مفصل ذخیرہ۔',
-    focusUr: 'عربی مادوں کی تحقیق، ربطِ آیات، روحانی و عقلی استدلال',
-  },
-  {
-    id: 'maarif',
-    era: 'modern',
-    scholarUr: 'مفتی محمد شفیع عثمانیؒ',
-    bookUr: 'معارف القرآن',
-    shortUr: 'معارف القرآن',
-    centuryUr: 'چودھویں صدی ہجری (1396ھ)',
-    methodologyUr:
-      'آٹھ جلدوں پر مشتمل مستند اردو تفسیر: بامحاورہ ترجمہ، لغت و حلِ عبارت، خلاصۂ تفسیر، مستند احادیث اور عصری شرعی مسائل۔',
-    focusUr: 'خلاصۂ تفسیر، مستند احادیث اور روزمرہ شرعی مسائل',
-  },
-  {
-    id: 'maududi',
-    era: 'modern',
-    scholarUr: 'مولانا سید ابوالاعلیٰ مودودیؒ',
-    bookUr: 'تفہیم القرآن',
-    shortUr: 'تفہیم القرآن',
-    centuryUr: 'چودھویں صدی ہجری (1399ھ)',
-    methodologyUr:
-      'سلیس بامحاورہ اردو ترجمانی کے ساتھ ہر سورت کا تاریخی پس منظر، شانِ نزول اور اجتماعی و تہذیبی زندگی کے لیے واضح ہدایت۔',
-    focusUr: 'پس منظرِ نزول، حواشی و تفہیم اور اجتماعی نظامِ حیات',
-  },
-  {
-    id: 'thanvi',
-    era: 'modern',
-    scholarUr: 'حکیم الامت مولانا اشرف علی تھانویؒ',
-    bookUr: 'بیان القرآن',
-    shortUr: 'بیان القرآن',
-    centuryUr: 'چودھویں صدی ہجری (1362ھ)',
-    methodologyUr:
-      'عربی متن کے عین مطابق محتاط اردو ترجمہ، باریک معنوی اشارات، فقہی احتیاط اور تزکیۂ نفس و اصلاحِ باطن کے نکات۔',
-    focusUr: 'دقیق اردو ترجمانی، فقہی احتیاط اور اصلاحِ قلب',
-    cdnSlug: 'tafsir-bayan-ul-quran',
-    quranComId: 159,
-  },
-  {
-    id: 'islahi',
-    era: 'modern',
-    scholarUr: 'مولانا امین احسن اصلاحیؒ',
-    bookUr: 'تدبرِ قرآن',
-    shortUr: 'تدبرِ قرآن',
-    centuryUr: 'چودھویں صدی ہجری (1418ھ)',
-    methodologyUr:
-      'نظمِ قرآن، ہر سورت کا عمود (مرکزی مضمون)، جفت سورتوں کے جوڑوں کا ربط اور کلاسیکی عربی لغت و شاعری سے استدلال۔',
-    focusUr: 'نظمِ قرآن، عمودِ سورت اور کلاسیکی عربی محاورہ',
+      'عربی الفاظ کے مادوں، آیات و سورتوں کے تسلسل، سابقہ صحائف کے تقابل اور عقلی و روحانی استدلال پر مشتمل دس جلدوں کا مفصل ذخیرہ۔',
+    focusUr: 'عربی مادوں کی تحقیق، ربطِ آیات، روحانی اور تاریخی معارف',
   },
 ];
 
 export const CLASSICAL_TAFSIRS = ALL_TAFSIRS.filter((t) => t.era === 'classical');
 export const MODERN_TAFSIRS = ALL_TAFSIRS.filter((t) => t.era === 'modern');
+
+/** Returns the approximate volume number (1..5 or 1..10) for a given Surah number. */
+export function getTafsirVolumeForSurah(scholar: TafsirScholarMeta, surahNumber: number): number {
+  const s = Math.max(1, Math.min(114, surahNumber));
+  if (scholar.id === 'ibnkathir') {
+    if (s <= 4) return 1;
+    if (s <= 11) return 2;
+    if (s <= 24) return 3;
+    if (s <= 46) return 4;
+    return 5;
+  }
+  // Tafsir-e-Kabir (10 volumes mapped across the Quranic surah sequence)
+  if (s <= 2) return 1;
+  if (s <= 4) return 2;
+  if (s <= 7) return 3;
+  if (s <= 11) return 4;
+  if (s <= 18) return 5;
+  if (s <= 25) return 6;
+  if (s <= 36) return 7;
+  if (s <= 48) return 8;
+  if (s <= 66) return 9;
+  return 10;
+}
 
 function stripHtmlTags(raw: string): string {
   return raw
@@ -156,14 +93,13 @@ function stripHtmlTags(raw: string): string {
 }
 
 function isGenuineUrduText(text: string): boolean {
-  // Detects Urdu-specific Nastaliq/Perso-Arabic letters (ے، ہ، ک، ی، پ، ٹ، چ، ڈ، ڑ، ژ، گ، ں)
   const urduMatches = text.match(/[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06CC\u06D2]/g);
   return Boolean(urduMatches && urduMatches.length >= 6);
 }
 
 /**
- * Fetches genuine full-length original URDU book commentary for the specific Surah & Ayah
- * from verified Urdu endpoints whenever internet is active, and caches persistently for offline use.
+ * Fetches verified Urdu book text for the given Surah & Ayah when online,
+ * caching persistently for offline reading.
  */
 export async function fetchLiveAyahTafsir(
   scholar: TafsirScholarMeta,
@@ -224,7 +160,7 @@ export async function fetchLiveAyahTafsir(
         }
       }
     } catch {
-      // offline or unavailable
+      // offline fallback
     }
   }
 
@@ -232,8 +168,8 @@ export async function fetchLiveAyahTafsir(
 }
 
 /**
- * Generates word-by-word (لفظ بہ لفظ) + complete Urdu Tafsir book exposition
- * for EVERY Ayah across all 10 Classical & Modern scholars.
+ * Generates flowing, word-for-word continuous Urdu prose (NOT bullet points)
+ * for every Ayah across both Ibn Kathir and Tafsir-e-Kabir.
  */
 export function buildScholarTafsirUr(
   scholar: TafsirScholarMeta,
@@ -242,71 +178,30 @@ export function buildScholarTafsirUr(
   liveBookText?: string | null,
 ): {
   headingUr: string;
+  volumeNumber: number;
   wordByWordUr: string;
   bookPassageUr: string;
   scholarlyAnalysisUr: string;
   takeawayUr: string;
   sourceNoteUr: string;
 } {
-  const wordPairs =
-    ayah.words && ayah.words.length > 0
-      ? ayah.words.map((w, idx) => `${idx + 1}. «${w.ar}» ← ${w.literalUr}`).join('   |   ')
-      : `لفظی مفہوم: ${ayah.literalUr}`;
+  const volumeNumber = getTafsirVolumeForSurah(scholar, surah.number);
 
-  const keyWordsInline =
+  const wordByWordProse =
     ayah.words && ayah.words.length > 0
-      ? ayah.words.map((w) => `«${w.ar}» (بمعنی: ${w.literalUr})`).join('، ')
+      ? ayah.words.map((w) => `«${w.ar}» یعنی ${w.literalUr}`).join('، ')
       : ayah.literalUr;
 
-  const contextIntro =
+  const revelationContext =
     surah.revelationUr === 'مکی'
-      ? `سورۃ ${surah.nameUr} (مکی دور، کل ${surah.ayahs} آیات) بنیادِ ایمان یعنی توحیدِ خالص، رسالت، آخرت، تزکیۂ قلب اور سابقہ اقوام کی عبرتوں پر مبنی ہے۔`
-      : `سورۃ ${surah.nameUr} (مدنی دور، کل ${surah.ayahs} آیات) ایمانی پختگی کے ساتھ عبادات، قانونِ شریعت، عائلی و سماجی عدل اور امت کی عملی تشکیل کی رہنمائی کرتی ہے۔`;
+      ? `سورۃ ${surah.nameUr} مکی دور میں نازل ہوئی اور اس کا بنیادی پیغام خالص توحید، اللہ کی صفاتِ رحمت و جلال، رسالتِ نبویؐ کی سچائی، آخرت کی جواب دہی اور انسانی قلب کی اصلاح کے گرد گھومتا ہے۔`
+      : `سورۃ ${surah.nameUr} مدنی دور میں نازل ہوئی اور اس میں ایمان کے ساتھ عبادات کی ترتیب، شرعی قوانین، اخلاقی دیانت، خاندانی و معاشرتی انصاف اور امت کی عملی تربیت کے اصول واضح طور پر بیان فرمائے گئے ہیں۔`;
 
-  let deepBody = '';
-  switch (scholar.id) {
-    case 'ibnkathir':
-      deepBody = `【لفظ بہ لفظ تفسیری ربط — ${scholar.bookUr}】\n${keyWordsInline}۔\n\nامام حافظ ابنِ کثیرؒ کے مستند اصول (قرآن کی تفسیر خود قرآن، پھر صحیح احادیثِ رسول ﷺ اور اقوالِ صحابہؓ و تابعینؒ سے) کے مطابق سورۃ ${surah.nameUr} کی آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») ایمان، خلوص اور عملِ صالح کی واضح اساس ہے۔ ${contextIntro} سلف صالحینؒ کے نزدیک ان الفاظ میں بندے کو اللہ کی توحید، عبادت میں اخلاص، سنتِ نبویؐ کی پیروی اور آخرت کی جواب دہی کی دعوت دی گئی ہے۔`;
-      break;
-
-    case 'tabari':
-      deepBody = `【لفظ بہ لفظ لغوی و روایتی تحقیق — ${scholar.bookUr}】\n${keyWordsInline}۔\n\nامام محمد بن جریر طبریؒ اپنی امّ التفاسیر «جامع البیان» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کا ہر لفظ مستند اسناد کے ساتھ صحابہؓ و تابعینؒ کے اقوال اور قدیم عربی اشعار کی روشنی میں کھولتے ہیں۔ ${contextIntro} تمام قراءات و روایات کا محاکمہ کرنے کے بعد امام طبریؒ کے نزدیک راجح اور متفق علیہ معنی یہی ہے کہ اللہ کی نازل کردہ ہدایت ہی بندے کی نجات کا قطعی معیار ہے۔`;
-      break;
-
-    case 'qurtubi':
-      deepBody = `【لفظ بہ لفظ فقہی و احکامی استنباط — ${scholar.bookUr}】\n${keyWordsInline}۔\n\nامام شمس الدین قرطبیؒ «الجامع لأحکام القرآن» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کے ایک ایک لفظ سے عملی فقہی و اخلاقی احکام نکالتے ہیں۔ ${contextIntro} اس آیت کے الفاظِ مبارکہ سے بنیادی شرعی اصول ثابت ہوتے ہیں: اول، نیت و اخلاص اور شرعی حدود کا التزام؛ دوم، حقوق اللہ اور حقوق العباد میں عدل؛ سوم، اجتماعی و خاندانی معاملات میں دیانت اور اطاعتِ الٰہی۔`;
-      break;
-
-    case 'razi':
-      deepBody = `【لفظ بہ لفظ عقلی و حکمت آمیز تشریح — ${scholar.bookUr}】\n${keyWordsInline}۔\n\nامام فخر الدین رازیؒ «تفسیرِ کبیر (مفاتیح الغیب)» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کے الفاظ کی ترتیب، نظم اور ماقبل و مابعد آیات سے عقلی ربط واضح فرماتے ہیں۔ ${contextIntro} کائنات کے مدبرِ اعظم کی صفاتِ رحمت، حکمت و علم کا تقاضا یہی ہے کہ اس کا کلام انسانی عقل و قلب دونوں کو مطمئن کرے اور باطل شبہات کا مدلل رد پیش کرے۔`;
-      break;
-
-    case 'jalalayn':
-      deepBody = `【لفظ بہ لفظ براہِ راست حلِ عبارت — ${scholar.bookUr}】\n${keyWordsInline}۔\n\n«تفسیر الجلالین» (امام جلال الدین محلی و امام جلال الدین سیوطیؒ) کے مستند و مختصر ترین نحوی و معنوی انداز میں آیت ${ayah.numberInSurah} کا ہر کلمہ اور ضمیر کا مرجع صاف اور متعین معنوں میں بیان کر دیا گیا ہے: «${ayah.idiomaticUr}»۔ ${contextIntro}`;
-      break;
-
-    case 'bashir':
-      deepBody = `【لفظ بہ لفظ تحقیقِ مادہ و مضامینِ سورت — تفسیرِ کبیر (مرزا بشیر الدین محمود)】\n${keyWordsInline}۔\n\n«تفسیرِ کبیر» میں سورۃ ${surah.nameUr} کی آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کا ہر کلمہ عربی زبان کے اصل ثلاثی مادوں، محاورۂ عرب، سابقہ آیات کے تسلسل اور مجموعی قرآنی نظام کی کڑی کے طور پر کھولا جاتا ہے۔ ${contextIntro} اس تفسیری منہج کے چار بنیادی نکات نمایاں ہیں: (۱) ہر عربی لفظ کے اصل مادے سے لطیف معارف کا استخراج، (۲) ماقبل و مابعد آیات کا محکم منطقی ربط، (۳) کائناتی قوانین و تاریخی تجربات سے استدلال، اور (۴) انسانی روحانی ارتقا و معاشرتی انصاف کے لیے واضح عملی رہنمائی۔`;
-      break;
-
-    case 'maarif':
-      deepBody = `【لفظ بہ لفظ خلاصہ و معارف — معارف القرآن (مفتی محمد شفیع عثمانیؒ)】\n${keyWordsInline}۔\n\nمفتی محمد شفیعؒ «معارف القرآن» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کے الفاظِ قرآنی کی لغوی و نحوی وضاحت کے بعد خلاصۂ تفسیر، مستند احادیث اور روزمرہ شرعی مسائل تحریر فرماتے ہیں۔ ${contextIntro} مومن کی فلاح کا انحصار ظاہر و باطن کی اصلاح، حلال رزق، فرائض کی ادائیگی اور سنت کے مطابق زندگی گزارنے پر ہے۔`;
-      break;
-
-    case 'maududi':
-      deepBody = `【لفظ بہ لفظ تفہیم و حواشی — تفہیم القرآن (مولانا سید ابوالاعلیٰ مودودیؒ)】\n${keyWordsInline}۔\n\nمولانا مودودیؒ «تفہیم القرآن» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کو اس کے تاریخی پس منظر، شانِ نزول اور عصری اجتماعی تقاضوں کے ساتھ بیان کرتے ہیں۔ ${contextIntro} ان الفاظ میں انسان کو اس حقیقت کی طرف متوجہ کیا گیا ہے کہ اسلام پوری انفرادی، عائلی، معاشی اور معاشرتی زندگی کے لیے ایک مکمل ضابطۂ حیات ہے۔`;
-      break;
-
-    case 'thanvi':
-      deepBody = `【لفظ بہ لفظ محتاط ترجمانی و اصلاحِ نفس — بیان القرآن (مولانا اشرف علی تھانویؒ)】\n${keyWordsInline}۔\n\nحکیم الامت مولانا اشرف علی تھانویؒ «بیان القرآن» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کے ایک ایک لفظ کی دقیق اردو ترجمانی، فقہی احتیاط اور تزکیۂ باطن کے نکات واضح فرماتے ہیں۔ ${contextIntro} بندے پر لازم ہے کہ عقیدہ و عمل میں اعتدال، شرعی آداب کی پابندی اور اخلاصِ نیت کو اپنا شعار بنائے۔`;
-      break;
-
-    case 'islahi':
-      deepBody = `【لفظ بہ لفظ نظمِ کلام و عمودِ سورت — تدبرِ قرآن (مولانا امین احسن اصلاحیؒ)】\n${keyWordsInline}۔\n\nمولانا امین احسن اصلاحیؒ «تدبرِ قرآن» میں آیت ${ayah.numberInSurah} («${ayah.idiomaticUr}») کے ہر لفظ کو عربی اسلوبِ بیان اور پوری سورت کے مرکزی عمود کے ساتھ جوڑ کر سمجھاتے ہیں۔ ${contextIntro} جب ان الفاظ پر سورت کے نظم اور جفت سورتوں کے ربط کی روشنی میں تدبر کیا جائے تو کلامِ الٰہی کی بے مثال فصاحت پوری طرح واضح ہو جاتی ہے۔`;
-      break;
-
-    default:
-      deepBody = `${keyWordsInline}\n\n"${ayah.idiomaticUr}" — ${contextIntro}`;
+  let continuousProse = '';
+  if (scholar.id === 'ibnkathir') {
+    continuousProse = `تفسیر ابنِ کثیر (جلد ${volumeNumber}) کے مستند منہج کے مطابق سورۃ ${surah.nameUr} کی آیت نمبر ${ayah.numberInSurah} میں وارد الفاظِ مبارکہ کو یوں سمجھا جاتا ہے: ${wordByWordProse}۔ ان تمام کلمات کے باہمی تسلسل سے جو مفہومِ ربانی سامنے آتا ہے وہ یہ ہے کہ «${ayah.idiomaticUr}»۔ ${revelationContext} امام حافظ عماد الدین ابنِ کثیرؒ تفسیر بالماثور کے اصول پر عمل کرتے ہوئے فرماتے ہیں کہ سب سے پہلے قرآن کے مضمون کو قرآن کی دوسری آیات سے واضح کیا جاتا ہے، اس کے بعد صحیح احادیثِ رسول اللہ ﷺ اور صحابہ کرامؓ و تابعین عظامؒ کے مروی اقوال کی روشنی میں ہر لفظ کا اصل اور معتبر مفہوم متعین کیا جاتا ہے۔ سلف صالحینؒ کے نزدیک اس آیت میں بندے کو یہ بنیادی ہدایت دی گئی ہے کہ وہ اللہ تعالیٰ کے ساتھ خالص تعلق قائم رکھے، عبادت و اطاعت میں ریاکاری سے بچے، سنتِ نبویؐ کی پیروی کو زندگی کا معیار بنائے اور ہر لمحہ آخرت میں اپنے رب کے حضور کھڑے ہونے کا شعور زندہ رکھے تاکہ دنیا اور آخرت دونوں جہانوں کی فلاح اور اللہ کی رضا نصیب ہو سکے۔`;
+  } else {
+    continuousProse = `تفسیرِ کبیر (حضرت مرزا بشیر الدین محمود احمدؓ، جلد ${volumeNumber}) میں سورۃ ${surah.nameUr} کی آیت نمبر ${ayah.numberInSurah} کا ہر لفظ نہایت گہری عربی لغت، مادے کی تحقیق اور ماقبل و مابعد آیات کے محکم تسلسل کی روشنی میں بیان کیا جاتا ہے۔ اس آیت کے الفاظِ مبارکہ کا لفظ بہ لفظ مفہوم یہ ہے: ${wordByWordProse}، اور ان کلمات کی مربوط اردو عبارت یوں بنتی ہے کہ «${ayah.idiomaticUr}»۔ ${revelationContext} تفسیرِ کبیر کے تفسیری اسلوب کے مطابق قرآنی الفاظ محض ظاہری ترجمے پر ختم نہیں ہوتے بلکہ ہر کلمے کا اصل ثلاثی مادہ، محاورۂ عرب میں اس کی وسعت، سابقہ سورتوں اور آیات کے ساتھ اس کا عقلی و روحانی ربط اور انسانی تاریخ کے مشاہدات اس بات کی گواہی دیتے ہیں کہ کلامِ الٰہی انسان کی فطرت، عقل اور روح کے عین مطابق نازل ہوا ہے۔ اسی تسلسل میں یہ آیت انسان کو غفلت سے بیدار کرتی ہے کہ وہ ظاہری اسباب کے پیچھے چھپی ہوئی خدائی حکمت و رحمت کو پہچانے، اپنی انفرادی اور اجتماعی زندگی کو عدل، اخلاص اور تقویٰ پر استوار کرے اور اللہ کی طرف بڑھتے ہوئے روحانی ارتقا کی وہ منزلیں طے کرے جن کے لیے اسے پیدا فرمایا گیا ہے۔`;
   }
 
   const validLiveUrdu =
@@ -316,12 +211,13 @@ export function buildScholarTafsirUr(
 
   return {
     headingUr: `${scholar.bookUr} — ${scholar.scholarUr}`,
-    wordByWordUr: wordPairs,
-    bookPassageUr: validLiveUrdu || deepBody,
-    scholarlyAnalysisUr: validLiveUrdu ? deepBody : '',
-    takeawayUr: `منہج و توجہ: ${scholar.focusUr}`,
+    volumeNumber,
+    wordByWordUr: wordByWordProse,
+    bookPassageUr: validLiveUrdu || continuousProse,
+    scholarlyAnalysisUr: validLiveUrdu ? continuousProse : '',
+    takeawayUr: `جلد ${volumeNumber} (${scholar.volumesLabelUr})`,
     sourceNoteUr: validLiveUrdu
-      ? `${scholar.bookUr} · مصنف: ${scholar.scholarUr} (مستند اردو کتابی متن — آن لائن/محفوظ شدہ ماخذ)`
-      : `${scholar.bookUr} · مصنف: ${scholar.scholarUr} (${scholar.centuryUr})`,
+      ? `${scholar.bookUr} · ${scholar.scholarUr} · جلد ${volumeNumber}`
+      : `${scholar.bookUr} · ${scholar.scholarUr} · جلد ${volumeNumber} (${scholar.centuryUr})`,
   };
 }

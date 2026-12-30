@@ -484,27 +484,52 @@ export interface UrduFontOption {
 }
 
 export const URDU_FONT_OPTIONS: UrduFontOption[] = [
-  {id: 'vazirmatn', labelUr: 'وزیر متن (صاف جدید)', cssFamily: '"Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif'},
-  {id: 'nastaliq', labelUr: 'نوٹو نستعلیق اردو', cssFamily: '"Noto Nastaliq Urdu", "Vazirmatn", serif'},
-  {id: 'naskh', labelUr: 'نوٹو نسخ عربی', cssFamily: '"Noto Naskh Arabic", "Vazirmatn", serif'},
-  {id: 'gulzar', labelUr: 'گلزار (خوش خط اردو)', cssFamily: '"Gulzar", "Noto Nastaliq Urdu", serif'},
-  {id: 'amiri', labelUr: 'امیری (کلاسیکی)', cssFamily: '"Amiri", "Noto Naskh Arabic", serif'},
-  {id: 'noto_sans', labelUr: 'نوٹو سینس عربی', cssFamily: '"Noto Sans Arabic", "Vazirmatn", sans-serif'},
+  {id: 'vazirmatn', labelUr: 'وزیر متن', cssFamily: '"Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif'},
+  {id: 'nastaliq', labelUr: 'نوٹو نستعلیق', cssFamily: '"Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Vazirmatn", serif'},
+  {id: 'naskh', labelUr: 'نوٹو نسخ', cssFamily: '"Noto Naskh Arabic", "Vazirmatn", serif'},
+  {id: 'gulzar', labelUr: 'گلزار نستعلیق', cssFamily: '"Gulzar", "Noto Nastaliq Urdu", serif'},
+  {id: 'amiri', labelUr: 'امیری کلاسیکی', cssFamily: '"Amiri", "Noto Naskh Arabic", serif'},
+  {id: 'noto_sans', labelUr: 'نوٹو سینس', cssFamily: '"Noto Sans Arabic", "Vazirmatn", sans-serif'},
+  {id: 'scheherazade', labelUr: 'شہرزاد جدید', cssFamily: '"Scheherazade New", "Amiri", serif'},
+  {id: 'lateef', labelUr: 'لطیف اردو', cssFamily: '"Lateef", "Noto Naskh Arabic", serif'},
+  {id: 'harmattan', labelUr: 'ہرمتن صاف', cssFamily: '"Harmattan", "Noto Sans Arabic", sans-serif'},
+  {id: 'cairo', labelUr: 'قاہرہ بولڈ', cssFamily: '"Cairo", "Vazirmatn", sans-serif'},
+  {id: 'tajawal', labelUr: 'تجول ماڈرن', cssFamily: '"Tajawal", "Noto Sans Arabic", sans-serif'},
+  {id: 'ibm_arabic', labelUr: 'آئی بی ایم عربک', cssFamily: '"IBM Plex Sans Arabic", "Vazirmatn", sans-serif'},
+  {id: 'readex', labelUr: 'ریڈیکس پرو', cssFamily: '"Readex Pro", "Vazirmatn", sans-serif'},
+  {id: 'reem_kufi', labelUr: 'ریم کوفی', cssFamily: '"Reem Kufi", "Cairo", sans-serif'},
 ];
 
 export const FontSettingsGadget: React.FC<{
   fontId: string;
   fontSizePx: number;
+  isBold?: boolean;
   onChangeFont: (id: string) => void;
   onChangeSize: (px: number) => void;
-}> = ({fontId, fontSizePx, onChangeFont, onChangeSize}) => (
+  onToggleBold?: () => void;
+}> = ({fontId, fontSizePx, isBold = false, onChangeFont, onChangeSize, onToggleBold}) => (
   <div className="space-y-3 text-right">
-    <div className="flex items-center justify-between text-xs font-bold text-white">
+    <div className="flex items-center justify-between gap-2 text-xs font-bold text-white">
       <span className="flex items-center gap-1.5">
         <Type className="h-4 w-4 text-emerald-300" />
-        اردو فونٹ اور سائز
+        اردو فونٹ
       </span>
-      <span className="font-mono text-amber-200 tabular-nums" dir="ltr">{fontSizePx}px</span>
+      <div className="flex items-center gap-2">
+        {onToggleBold && (
+          <button
+            type="button"
+            onClick={onToggleBold}
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-black transition ${
+              isBold
+                ? 'bg-[#FDE047] text-[#172824]'
+                : 'bg-white/12 text-white/85 hover:bg-white/20'
+            }`}
+          >
+            {isBold ? 'بولڈ ✓' : 'بولڈ'}
+          </button>
+        )}
+        <span className="font-mono text-amber-200 tabular-nums" dir="ltr">{fontSizePx}px</span>
+      </div>
     </div>
 
     <div className="flex items-center gap-2">
@@ -513,7 +538,7 @@ export const FontSettingsGadget: React.FC<{
         onClick={() => onChangeSize(Math.max(13, fontSizePx - 1))}
         className="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25"
       >
-        چھوٹا (A−)
+        A−
       </button>
       <input
         type="range"
@@ -529,21 +554,21 @@ export const FontSettingsGadget: React.FC<{
         onClick={() => onChangeSize(Math.min(22, fontSizePx + 1))}
         className="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25"
       >
-        بڑا (A+)
+        A+
       </button>
     </div>
 
-    <div className="grid grid-cols-2 gap-1.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {URDU_FONT_OPTIONS.map((f) => (
         <button
           key={f.id}
           type="button"
           onClick={() => onChangeFont(f.id)}
           style={{fontFamily: f.cssFamily}}
-          className={`rounded-xl border px-2.5 py-2 text-xs transition ${
+          className={`rounded-xl border px-2 py-2 text-xs transition ${
             fontId === f.id
               ? 'border-emerald-300 bg-emerald-400/25 font-bold text-white'
-              : 'border-white/15 bg-white/5 text-white/80 hover:bg-white/15'
+              : 'border-white/15 bg-white/5 text-white/85 hover:bg-white/15'
           }`}
         >
           {f.labelUr}

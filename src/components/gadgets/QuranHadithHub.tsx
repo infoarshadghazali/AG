@@ -5,7 +5,6 @@ import {
   Check,
   ChevronRight,
   Copy,
-  Headphones,
   Loader2,
   Pause,
   Play,
@@ -31,9 +30,7 @@ import {
 import {
   ALL_TAFSIRS,
   buildScholarTafsirUr,
-  CLASSICAL_TAFSIRS,
   fetchLiveAyahTafsir,
-  MODERN_TAFSIRS,
 } from '../../data/tafsirData';
 
 type MainTab = 'quran' | 'hadith';
@@ -216,7 +213,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>القرآن الکریم (10 تفاسیر)</span>
+            <span>القرآن الکریم</span>
           </button>
           <button
             type="button"
@@ -226,7 +223,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
             }`}
           >
             <ScrollText className="w-4 h-4" />
-            <span>صحاحِ ستہ (احادیث)</span>
+            <span>احادیثِ مبارکہ</span>
           </button>
         </div>
       )}
@@ -236,38 +233,6 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
         <div className="space-y-3">
           {!activeSurahMeta ? (
             <>
-              {/* Audio Mode Bar (only inside Quran directory) */}
-              <div className="rounded-xl bg-[#EEF8F4] border border-[#C6E5D8] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#144B3F]">
-                <span className="flex items-center gap-1.5">
-                  <Headphones className="w-3.5 h-3.5 shrink-0" />
-                  تلاوت مشاری راشد العفاسی — صفحہ بدلنے پر بند نہیں ہوتی
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => audio.setLanguageMode('with_urdu')}
-                    className={`px-2 py-0.5 rounded-lg border ${
-                      audio.languageMode === 'with_urdu'
-                        ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                        : 'bg-white border-[#B6DDD0] text-[#144B3F]'
-                    }`}
-                  >
-                    مع محاوراتی ترجمہ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => audio.setLanguageMode('arabic')}
-                    className={`px-2 py-0.5 rounded-lg border ${
-                      audio.languageMode === 'arabic'
-                        ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                        : 'bg-white border-[#B6DDD0] text-[#144B3F]'
-                    }`}
-                  >
-                    صرف تلاوت
-                  </button>
-                </div>
-              </div>
-
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <button
@@ -276,24 +241,24 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                       setListMode('surah');
                       setSelectedParaNum(null);
                     }}
-                    className={`min-h-[34px] px-3 rounded-xl text-xs font-extrabold border ${
+                    className={`min-h-[36px] px-3.5 rounded-xl text-xs font-extrabold border ${
                       listMode === 'surah'
                         ? 'bg-[#1B5548] border-[#1B5548] text-white'
                         : 'bg-white border-[#DCE6E1] text-[#2C473E]'
                     }`}
                   >
-                    سورتیں (114)
+                    سورتیں
                   </button>
                   <button
                     type="button"
                     onClick={() => setListMode('para')}
-                    className={`min-h-[34px] px-3 rounded-xl text-xs font-extrabold border ${
+                    className={`min-h-[36px] px-3.5 rounded-xl text-xs font-extrabold border ${
                       listMode === 'para'
                         ? 'bg-[#1B5548] border-[#1B5548] text-white'
                         : 'bg-white border-[#DCE6E1] text-[#2C473E]'
                     }`}
                   >
-                    پارے (30)
+                    پارے
                   </button>
                   {selectedParaNum && (
                     <button
@@ -424,13 +389,8 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                     <ChevronRight className="w-4 h-4" />
                     <span>سورتیں</span>
                   </button>
-                  <div>
-                    <div className="text-sm font-black text-[#123D33]">
-                      سورۃ {activeSurahMeta.nameUr} ({activeSurahMeta.nameAr})
-                    </div>
-                    <div className="text-[11px] text-[#52635D]">
-                      {activeSurahMeta.revelationUr} · {activeSurahMeta.ayahs} آیات · 10 مستند تفاسیر (5 قدیم، 5 جدید)
-                    </div>
+                  <div className="text-sm font-black text-[#123D33]">
+                    سورۃ {activeSurahMeta.nameUr} ({activeSurahMeta.nameAr})
                   </div>
                 </div>
 
@@ -441,14 +401,14 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                       ? audio.togglePlayPause()
                       : audio.playSurah(activeSurahMeta.number)
                   }
-                  className="min-h-[36px] px-3 rounded-xl bg-[#1B5548] hover:bg-[#144439] text-white text-xs font-black flex items-center gap-1.5"
+                  aria-label="تلاوت"
+                  className="w-9 h-9 rounded-xl bg-[#1B5548] hover:bg-[#144439] text-white flex items-center justify-center shrink-0"
                 >
                   {audio.playingSurahNumber === activeSurahMeta.number && audio.isPlaying ? (
-                    <Pause className="w-3.5 h-3.5" />
+                    <Pause className="w-4 h-4" />
                   ) : (
-                    <Play className="w-3.5 h-3.5" />
+                    <Play className="w-4 h-4" />
                   )}
-                  <span>تلاوت (العفاسی)</span>
                 </button>
               </div>
 
@@ -568,69 +528,32 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                           </div>
                         )}
 
-                        {/* Top 5 Classical + Top 5 Modern Tafsirs (with Book + Author Name) directly under EVERY Ayah */}
+                        {/* Exactly 2 Tafsirs (Ibn Kathir & Tafsir-e-Kabir) — Single-open accordion */}
                         <div className="pt-2 border-t border-[#E6EEEA] space-y-2">
-                          <div className="flex items-center gap-1.5 text-[11px] font-black text-[#1B5548]">
-                            <BookText className="w-3.5 h-3.5 shrink-0" />
-                            <span>اس آیت کی 10 مستند اردو تفاسیر (کتاب اور مصنف کے نام کے ساتھ):</span>
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className="text-[10px] font-extrabold text-[#52635D]">
-                              5 قدیم (کلاسیکی) تفاسیر:
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                              {CLASSICAL_TAFSIRS.map((t, idx) => {
-                                const active = selectedTafsirId === t.id;
-                                return (
-                                  <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => toggleAyahTafsir(a.numberInSurah, t.id)}
-                                    className={`px-2.5 py-2 rounded-xl border text-right transition-colors ${
-                                      active
-                                        ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                                        : 'bg-[#F4F8F6] hover:bg-[#E4EFEA] border-[#D3E1DA] text-[#173D34]'
-                                    }`}
-                                  >
-                                    <div className="text-[11px] font-black leading-snug">
-                                      {idx + 1}. {t.bookUr}
-                                    </div>
-                                    <div className={`text-[10px] font-bold mt-0.5 ${active ? 'text-[#CBEFE2]' : 'text-[#52635D]'}`}>
-                                      مصنف: {t.scholarUr}
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            <div className="text-[10px] font-extrabold text-[#52635D] pt-0.5">
-                              5 جدید (معاصر) تفاسیر:
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                              {MODERN_TAFSIRS.map((t, idx) => {
-                                const active = selectedTafsirId === t.id;
-                                return (
-                                  <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => toggleAyahTafsir(a.numberInSurah, t.id)}
-                                    className={`px-2.5 py-2 rounded-xl border text-right transition-colors ${
-                                      active
-                                        ? 'bg-[#123D33] border-[#123D33] text-white'
-                                        : 'bg-[#F8FAF9] hover:bg-[#E8F1ED] border-[#D3E1DA] text-[#173D34]'
-                                    }`}
-                                  >
-                                    <div className="text-[11px] font-black leading-snug">
-                                      {idx + 6}. {t.bookUr}
-                                    </div>
-                                    <div className={`text-[10px] font-bold mt-0.5 ${active ? 'text-[#CBEFE2]' : 'text-[#52635D]'}`}>
-                                      مصنف: {t.scholarUr}
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {ALL_TAFSIRS.map((t) => {
+                              const active = selectedTafsirId === t.id;
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  onClick={() => toggleAyahTafsir(a.numberInSurah, t.id)}
+                                  className={`px-3 py-2.5 rounded-xl border text-right transition-colors ${
+                                    active
+                                      ? 'bg-[#1B5548] border-[#1B5548] text-white'
+                                      : 'bg-[#F4F8F6] hover:bg-[#E4EFEA] border-[#D3E1DA] text-[#173D34]'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-black">{t.bookUr}</span>
+                                    <BookText className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                                  </div>
+                                  <div className={`text-[10px] font-bold mt-0.5 ${active ? 'text-[#CBEFE2]' : 'text-[#52635D]'}`}>
+                                    {t.scholarUr}
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
 
                           {tafsirContent && selectedScholar && (
@@ -641,12 +564,12 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                                     {tafsirContent.headingUr}
                                   </div>
                                   <div className="text-[10px] font-bold text-[#1B5548] mt-0.5">
-                                    {selectedScholar.methodologyUr}
+                                    {tafsirContent.takeawayUr}
                                   </div>
                                 </div>
                                 <button
                                   type="button"
-                                  aria-label="تفسیر بند کریں"
+                                  aria-label="بند کریں"
                                   onClick={() => toggleAyahTafsir(a.numberInSurah, selectedScholar.id)}
                                   className="w-6 h-6 rounded-lg bg-white border border-[#C6E5D8] flex items-center justify-center text-[#1B5548] shrink-0"
                                 >
@@ -657,40 +580,23 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                               {isTafsirLoading && (
                                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1B5548]">
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  <span>اردو کتابی متن حاصل کر کے محفوظ کیا جا رہا ہے...</span>
+                                  <span>اردو کتابی متن حاصل ہو رہا ہے...</span>
                                 </div>
                               )}
 
-                              <div className="rounded-lg bg-white border border-[#CDEAE0] p-2.5 space-y-1">
-                                <div className="text-[10px] font-black text-[#1B5548]">
-                                  لفظ بہ لفظ اردو تفسیری بنیاد:
-                                </div>
-                                <div className="text-xs font-semibold text-[#172824] leading-7">
-                                  {tafsirContent.wordByWordUr}
-                                </div>
-                              </div>
-
                               <div
                                 dir="rtl"
-                                className="whitespace-pre-line text-xs sm:text-sm text-[#1E332C] leading-7 text-right"
+                                className="whitespace-pre-line text-xs sm:text-sm text-[#1E332C] leading-8 text-right"
                               >
                                 {tafsirContent.bookPassageUr}
                               </div>
 
                               {tafsirContent.scholarlyAnalysisUr && (
-                                <div className="rounded-lg bg-white/80 border border-[#CBE8DD] p-2.5 space-y-1">
-                                  <div className="text-[10px] font-black text-[#1B5548]">
-                                    مفصل اردو تفسیری تشریح:
-                                  </div>
-                                  <p className="whitespace-pre-line text-xs text-[#243E35] leading-6">
-                                    {tafsirContent.scholarlyAnalysisUr}
-                                  </p>
-                                </div>
+                                <p className="whitespace-pre-line text-xs sm:text-sm text-[#243E35] leading-8 pt-2 border-t border-[#CDEAE0]">
+                                  {tafsirContent.scholarlyAnalysisUr}
+                                </p>
                               )}
 
-                              <div className="text-[11px] font-bold text-[#1B5548]">
-                                {tafsirContent.takeawayUr}
-                              </div>
                               <div className="text-[10px] text-[#52635D]">
                                 {tafsirContent.sourceNoteUr}
                               </div>
@@ -723,19 +629,10 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                     setChapterQuery('');
                     setHadithQuery('');
                   }}
-                  className="rounded-2xl bg-white border border-[#DCE6E1] hover:border-[#1B5548]/60 p-4 text-right space-y-1.5 shadow-xs transition-colors"
+                  className="rounded-2xl bg-white border border-[#DCE6E1] hover:border-[#1B5548]/60 p-4 text-right space-y-1 shadow-xs transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-base font-black text-[#123D33]">{book.titleUr}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EAF6F1] text-[#1B5548]">
-                      {book.totalHadithsUr}
-                    </span>
-                  </div>
+                  <div className="text-base font-black text-[#123D33]">{book.titleUr}</div>
                   <div className="text-xs font-bold text-[#1B5548]">{book.authorUr}</div>
-                  <p className="text-xs text-[#4A6058] leading-6">{book.descriptionUr}</p>
-                  <div className="text-[11px] font-bold text-[#1B5548] pt-1">
-                    تمام {book.chapters.length} سلسلہ وار ابواب دیکھیں ←
-                  </div>
                 </button>
               ))}
             </div>
@@ -751,15 +648,10 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode}) => {
                   className="min-h-[34px] px-2.5 rounded-xl bg-[#F3F6F4] hover:bg-[#E2EBE7] text-[#1B5548] text-xs font-black flex items-center gap-1"
                 >
                   <ChevronRight className="w-4 h-4" />
-                  <span>صحاحِ ستہ</span>
+                  <span>کتبِ حدیث</span>
                 </button>
-                <div>
-                  <div className="text-sm font-black text-[#123D33]">
-                    {selectedBook.titleUr} — مکمل {selectedBook.chapters.length} ابواب
-                  </div>
-                  <div className="text-[11px] text-[#52635D]">
-                    {selectedBook.authorUr} · باب 1 تا {selectedBook.chapters.length} (بغیر کسی وقفے کے)
-                  </div>
+                <div className="text-sm font-black text-[#123D33]">
+                  {selectedBook.titleUr}
                 </div>
               </div>
 

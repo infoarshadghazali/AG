@@ -220,14 +220,7 @@ export const TravelHub: React.FC = () => {
           <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
             <Compass className="w-5 h-5 text-[#FDE047]" />
           </span>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black">
-              ٹریول اینڈ ٹور — پاکستان ({PAKISTAN_TRAVEL_DESTINATIONS.length} مقامات)
-            </h2>
-            <p className="text-xs text-[#D6F3E8]">
-              تمام علاقوں کے نقشے، راستے، بلندی، موسمی مسائل، قدرتی حسن اور مشہور سیاحتی مقامات کی مکمل تفصیل
-            </p>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-black">ٹریول اینڈ ٹور</h2>
         </div>
       </section>
 
