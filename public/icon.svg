@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0F5C4D"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#E8F2EF" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Minimal botanical homeopathic mortar/droplet emblem -->
+  <path d="M256 106 C256 106 168 202 168 274 C168 323 207 362 256 362 C305 362 344 323 344 274 C344 202 256 106 256 106 Z" fill="#F6F7F4"/>
+  <path d="M256 176 L256 304 M206 248 L306 248" stroke="#0F5C4D" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="256" cy="402" r="14" fill="#E6B882"/>
+</svg>

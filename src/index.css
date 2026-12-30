@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Noto Sans Arabic", "Vazirmatn", system-ui, sans-serif;
+  --font-sans: "Vazirmatn", "Noto Sans Arabic", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-latin: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand: #1B5548;
+  --color-brand-dark: #134137;
+  --color-brand-soft: #EBF3F0;
+  --color-brand-tint: #F2F8F5;
+  --color-canvas: #F3F6F4;
+  --color-surface: #FFFFFF;
+  --color-ink: #172824;
+  --color-ink-muted: #52635D;
+  --color-line: #DCE4DF;
+  --color-amber-surface: #FEFBF0;
+  --color-amber-line: #EAD89F;
+  --color-amber-ink: #865115;
+  --color-rose-surface: #FDF2F2;
+  --color-rose-line: #F1D0D3;
+  --color-rose-ink: #8C2D36;
+}
+
+:root {
+  --active-urdu-font: "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif;
+  --app-font-size: 16.5px;
+}
+
+@layer base {
+  html {
+    font-family: var(--active-urdu-font);
+    font-size: var(--app-font-size);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  body {
+    overflow-x: hidden;
+    min-height: 100dvh;
+    font-family: var(--active-urdu-font);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p {
+    overflow-wrap: break-word;
+  }
+}
+
+.font-display-urdu {
+  font-family: var(--active-urdu-font);
+  letter-spacing: -0.01em;
+}
+
+.font-latin {
+  font-family: var(--font-latin);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+}
+
+@keyframes gentle-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: gentle-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C7D3CC;
+  border-radius: 999px;
+}

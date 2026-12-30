@@ -1,0 +1,25 @@
+import {DiseaseCategory} from './types';
+
+export const DISEASE_CATEGORIES: DiseaseCategory[] = [
+  {id: 'head_brain', name: 'سر اور دماغ', englishName: 'Head & Brain', description: 'سردرد کی اقسام، درد شقیقہ، چکر، یادداشت اور سر کی تکالیف'},
+  {id: 'dental_mouth', name: 'دانت، مسوڑھے اور منہ', englishName: 'Dental & Mouth', description: 'دانت درد، پیپ، مسوڑھوں کی سوجن، منہ کے چھالے اور بدبو'},
+  {id: 'eyes', name: 'آنکھوں کے امراض', englishName: 'Eyes', description: 'آشوبِ چشم، جلن، موتیہ، گوہانجنی اور نظر کی کمزوری'},
+  {id: 'ears', name: 'کان کے امراض', englishName: 'Ears', description: 'کان درد، پیپ، گھنٹیاں بجنا اور بہرا پن'},
+  {id: 'nose_throat', name: 'ناک، گلا اور ٹانسلز', englishName: 'Nose, Throat & Tonsils', description: 'نزلہ، زکام، سائنس، چھینکیں، ٹانسلز اور آواز بیٹھنا'},
+  {id: 'respiratory', name: 'سانس اور پھیپھڑے', englishName: 'Respiratory & Lungs', description: 'کھانسی، دمہ، نمونیا، برونکائٹس اور سل'},
+  {id: 'heart_blood', name: 'دل اور دورانِ خون', englishName: 'Heart & Blood', description: 'بلڈ پریشر، دھڑکن، خون کی کمی اور شریانوں کی تکالیف'},
+  {id: 'digestive_liver', name: 'معدہ، جگر اور پتہ', englishName: 'Digestive, Liver & Gallbladder', description: 'تیزابیت، گیس، قبض، اسہال، بواسیر، یرقان اور پتھری'},
+  {id: 'kidney_urinary', name: 'گردے اور مثانہ', englishName: 'Kidney & Urinary', description: 'گردے کی پتھری، پیشاب کی جلن، انفیکشن اور بستر میں پیشاب'},
+  {id: 'skin_hair', name: 'جلد اور بال', englishName: 'Skin & Hair', description: 'ایگزیما، خارش، داد، مسے، پھوڑے اور بال گرنا'},
+  {id: 'bones_joints', name: 'ہڈیاں اور جوڑ', englishName: 'Bones & Joints', description: 'جوڑوں کا درد، گنٹھیا، یورک ایسڈ، کمر درد اور شیاٹیکا'},
+  {id: 'nerves_paralysis', name: 'اعصاب اور فالج', englishName: 'Nerves & Paralysis', description: 'اعصابی درد، لقوہ، فالج، سن پن، رعشہ اور مرگی'},
+  {id: 'mental_sleep', name: 'ذہنی و نفسیاتی امراض اور نیند', englishName: 'Mental, Sleep & Stress', description: 'ڈپریشن، اضطراب، خوف، بے خوابی اور نشہ کی لت'},
+  {id: 'fever_epidemic', name: 'بخار اور وبائی امراض', englishName: 'Fever & Epidemics', description: 'فلو، ڈینگی، ملیریا، ٹائیفائیڈ، خسرہ، ہیضہ اور چکن پاکس'},
+  {id: 'diabetes_glands', name: 'ذیابیطس اور غدود', englishName: 'Diabetes & Glands', description: 'شوگر، تھائیرائیڈ، موٹاپا اور ہارمونل توازن'},
+  {id: 'women_health', name: 'خواتین کے امراض', englishName: 'Women’s Health', description: 'ماہواری کی بے ترتیبی، لیکوریا، رسولیاں اور بانجھ پن'},
+  {id: 'pregnancy_birth', name: 'حمل اور ولادت', englishName: 'Pregnancy & Childbirth', description: 'متلی، اسقاط حمل کا اندیشہ، آسان زچگی اور دودھ کی کمی'},
+  {id: 'children', name: 'بچوں کے امراض', englishName: 'Children & Infants', description: 'دانت نکالنا، قولنج، کیڑے، کمزوری اور رات میں ڈرنا'},
+  {id: 'male_health', name: 'مردانہ اور پراسٹیٹ امراض', englishName: 'Male & Prostate', description: 'پراسٹیٹ کا بڑھنا، کمزوری اور پیشاب کی رکاوٹ'},
+  {id: 'injuries_firstaid', name: 'حادثات، چوٹیں اور ابتدائی طبی امداد', englishName: 'Injuries & First Aid', description: 'چوٹ، موچ، جلنا، کاٹنا، فریکچر اور زخم'},
+  {id: 'cancer_nosodes', name: 'رسولیاں، کینسر اور نوزوڈز', englishName: 'Tumors, Cancer & Nosodes', description: 'سخت گلٹیاں، معاون کینسر کیئر، ریڈی ایشن اور موروثی امراض'},
+];

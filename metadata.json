@@ -1,0 +1,8 @@
+{
+  "name": "RR Arshad Ghazali Homeo Encyclopedia",
+  "description": "An advanced homeopathic diagnosis app featuring symptom search, multi-option questionnaires, scoring, and a vast medical library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
