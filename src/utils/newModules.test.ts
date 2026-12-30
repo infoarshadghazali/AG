@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {DREAM_INTERPRETATIONS, searchDreams} from '../data/dreamInterpretations';
 import {ECLIPSES_50_YEARS, filterEclipses} from '../data/eclipses50Years';
@@ -47,6 +49,17 @@ import {
   searchMobiles,
   TOP_10_MOBILE_BRANDS,
 } from '../data/mobilesCatalog';
+import {
+  buildCar10xEncyclopedia,
+  buildMobile10xEncyclopedia,
+} from '../data/autoMobileDeepDetail';
+import {
+  findCurrentAndNextProgramme,
+  getMtaScheduleForChannel,
+  MTA_CHANNELS,
+  MTA_KEY_HIGHLIGHTS,
+  translateMtaCategoryUr,
+} from '../data/mtaData';
 import {ASIAN_TRAVEL_DESTINATIONS} from '../data/travelAsiaData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
 import {
@@ -511,4 +524,67 @@ test('Top 10 Cars & Top 10 Mobiles catalogs, brand origins, USD/PKR pricing, and
   }
   assert.ok(searchMobiles('iPhone 16').length >= 1);
   assert.ok(searchMobiles('S25 Ultra').length >= 1);
+  assert.ok(searchMobiles('Nokia 6600').length >= 1);
+
+  // Verify zero duplicate IDs and generous per-brand counts after A-to-Z expansion
+  const carIds = new Set(ALL_CARS_CATALOG.map((c) => c.id));
+  assert.equal(carIds.size, ALL_CARS_CATALOG.length, 'Duplicate car ID detected');
+  assert.ok(ALL_CARS_CATALOG.length >= 180, `Expected >=180 cars, got ${ALL_CARS_CATALOG.length}`);
+
+  const mobileIds = new Set(ALL_MOBILES_CATALOG.map((m) => m.id));
+  assert.equal(mobileIds.size, ALL_MOBILES_CATALOG.length, 'Duplicate mobile ID detected');
+  assert.ok(ALL_MOBILES_CATALOG.length >= 85, `Expected >=85 mobiles, got ${ALL_MOBILES_CATALOG.length}`);
+
+  // Verify 10-chapter deep encyclopedia generation for both cars and mobiles
+  const carSections = buildCar10xEncyclopedia(ALL_CARS_CATALOG[0], TOP_10_CAR_BRANDS[0]);
+  assert.equal(carSections.length, 10);
+  assert.ok(carSections.every((s) => s.titleUr.length > 5 && s.contentUr.length > 100));
+
+  const mobSections = buildMobile10xEncyclopedia(ALL_MOBILES_CATALOG[0], TOP_10_MOBILE_BRANDS[0]);
+  assert.equal(mobSections.length, 10);
+  assert.ok(mobSections.every((s) => s.titleUr.length > 5 && s.contentUr.length > 100));
+});
+
+test('Offline Quran bundle contains all 114 surahs and 6,236 ayahs in Hazrat Mirza Tahir Ahmad translation + Tafsir-e-Kabir notes', () => {
+  const dir = path.resolve(process.cwd(), 'public/quran-tahir');
+  let totalAyahs = 0;
+  for (let s = 1; s <= 114; s++) {
+    const filePath = path.join(dir, `${s}.json`);
+    assert.ok(fs.existsSync(filePath), `Missing offline Quran file ${s}.json`);
+    const rows = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Array<{
+      v: number;
+      v_: number;
+      ar: string;
+      ur: string;
+      tsNotes?: string;
+    }>;
+    const ayahs = rows.filter((r) => r.v_ >= 1);
+    totalAyahs += ayahs.length;
+    assert.ok(ayahs.length >= 3, `Surah ${s} has too few ayahs (${ayahs.length})`);
+    for (const a of ayahs) {
+      assert.ok(a.ar && a.ar.length > 0, `Missing Arabic text in ${s}:${a.v_}`);
+      assert.ok(a.ur && a.ur.length > 0, `Missing Mirza Tahir Ahmad Urdu translation in ${s}:${a.v_}`);
+    }
+  }
+  assert.equal(totalAyahs, 6236, `Expected exact 6,236 Quran ayahs, got ${totalAyahs}`);
+
+  const s1 = JSON.parse(fs.readFileSync(path.join(dir, '1.json'), 'utf8')) as Array<{v_: number; ur: string; tsNotes?: string}>;
+  assert.equal(s1.filter((r) => r.v_ >= 1).length, 7);
+  assert.ok(s1.some((r) => r.ur.includes('رحم کرنے والا')));
+
+  const s2 = JSON.parse(fs.readFileSync(path.join(dir, '2.json'), 'utf8')) as Array<{v_: number}>;
+  assert.equal(s2.filter((r) => r.v_ >= 1).length, 286);
+});
+
+test('MTA International module covers all 9 live channels, Friday Sermon highlights, and 24-hour schedules', () => {
+  assert.equal(MTA_CHANNELS.length, 9);
+  assert.ok(MTA_KEY_HIGHLIGHTS.length >= 3);
+  for (const ch of MTA_CHANNELS) {
+    assert.ok(ch.streamUrl.startsWith('https://') && ch.streamUrl.includes('.m3u8'));
+    const sched = getMtaScheduleForChannel(ch.id);
+    assert.ok(sched.length > 0, `Channel ${ch.id} has empty 24h schedule`);
+    const status = findCurrentAndNextProgramme(sched, new Date('2026-12-30T12:00:00Z'));
+    assert.ok(status.currentIndex >= 0 || status.nextIndex >= 0);
+  }
+  assert.equal(translateMtaCategoryUr('Friday Sermon'), 'خطبہ و خطاب');
 });

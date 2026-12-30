@@ -5,6 +5,7 @@ export type AppMode =
   | 'home'
   | 'weather'
   | 'deen'
+  | 'mta'
   | 'food'
   | 'diagnose'
   | 'encyclopedia'

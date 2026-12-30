@@ -9,8 +9,10 @@ import {
   MoonStar,
   Sparkles,
   Stethoscope,
+  Tv,
 } from 'lucide-react';
 import {ALL_CARS_CATALOG} from '../data/carsCatalog';
+import {MTA_CHANNELS} from '../data/mtaData';
 import {ENCYCLOPEDIA_STATS} from '../data/encyclopediaData';
 import {SIHAH_SITTA_BOOKS} from '../data/hadithData';
 import {ALL_MOBILES_CATALOG} from '../data/mobilesCatalog';
@@ -54,6 +56,7 @@ interface Page1WelcomeProps {
   onOpenTravel: () => void;
   onOpenUloom: () => void;
   onOpenTech: () => void;
+  onOpenMta: () => void;
   savedCasesCount?: number;
   onOpenSavedCases?: () => void;
 }
@@ -90,6 +93,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
   onOpenTravel,
   onOpenUloom,
   onOpenTech,
+  onOpenMta,
   savedCasesCount = 0,
   onOpenSavedCases,
 }) => {
@@ -161,16 +165,25 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'tech',
       title: 'گاڑیاں اور موبائلز',
-      subtitle: `ٹاپ 10 کار و موبائل کمپنیاں · ${ALL_CARS_CATALOG.length + ALL_MOBILES_CATALOG.length} ماڈلز (تاریخ، اسپیکس و قیمتیں)`,
+      subtitle: `ٹاپ 10 کار و موبائل کمپنیاں · ${ALL_CARS_CATALOG.length + ALL_MOBILES_CATALOG.length} ماڈلز تصاویر، تاریخ و تفصیلات سمیت`,
       icon: Car,
       iconBg: 'bg-[#DBEAFE] text-[#1E40AF]',
       primary: false,
       onClick: onOpenTech,
     },
     {
+      id: 'mta',
+      title: 'ایم ٹی اے',
+      subtitle: `لائیو MTA انٹرنیشنل (${MTA_CHANNELS.length} چینلز) · خطباتِ حضورِ انورؒ · 24 گھنٹے شیڈول`,
+      icon: Tv,
+      iconBg: 'bg-[#FEE2E2] text-[#B91C1C]',
+      primary: false,
+      onClick: onOpenMta,
+    },
+    {
       id: 'deen',
       title: 'دینِ اسلام',
-      subtitle: `${QURAN_SURAHS.length} سورتیں · ${SIHAH_SITTA_BOOKS.length} کتبِ حدیث · تجوید · قرآن و سائنس · 6 لغات`,
+      subtitle: `${QURAN_SURAHS.length} سورتیں (ترجمہ حضرت مرزا طاہر احمدؒ و تفسیرِ کبیر) · ${SIHAH_SITTA_BOOKS.length} کتبِ حدیث · لغات`,
       icon: MoonStar,
       iconBg: 'bg-[#EAF6F1] text-[#1B5548]',
       primary: false,

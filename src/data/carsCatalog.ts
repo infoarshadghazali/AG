@@ -10,6 +10,7 @@ import {GERMANY_USA_CARS} from './carsPart2GermanyUSA';
 import {KOREA_CHINA_CARS} from './carsPart3KoreaChina';
 import {EXTRA_CARS} from './carsPart4Classics';
 import {MORE_CARS} from './carsPart5More';
+import {EXPANDED_ATOZ_CARS} from './carsPart6ExpandedAtoZ';
 
 export type {CarBrandInfo, CarExteriorInterior, CarModelEntry, CarTechnicalSpecs};
 export {TOP_10_CAR_BRANDS};
@@ -20,6 +21,7 @@ export const ALL_CARS_CATALOG: CarModelEntry[] = [
   ...KOREA_CHINA_CARS,
   ...EXTRA_CARS,
   ...MORE_CARS,
+  ...EXPANDED_ATOZ_CARS,
 ];
 
 export function searchCars(query: string, brandId?: string): CarModelEntry[] {

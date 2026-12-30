@@ -8,6 +8,7 @@ import {CustomAlarm, URDU_FONT_OPTIONS} from './components/gadgets/UtilityToolsG
 import {AppMode, Header} from './components/Header';
 import {PrayerAlarmKey} from './components/HomeDashboardWidgets';
 import {LiveMatchBottomBar} from './components/LiveMatchBottomBar';
+import {MTAHub} from './components/MTAHub';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {Page1Welcome} from './components/Page1Welcome';
 import {Page2PatientInfo} from './components/Page2PatientInfo';
@@ -873,6 +874,7 @@ export default function App() {
             onOpenTravel={() => navigateTo('travel', diagStep)}
             onOpenUloom={() => navigateTo('uloom', diagStep)}
             onOpenTech={() => navigateTo('tech', diagStep)}
+            onOpenMta={() => navigateTo('mta', diagStep)}
             savedCasesCount={savedCases.length}
             onOpenSavedCases={() => setCasesOpen(true)}
           />
@@ -901,6 +903,8 @@ export default function App() {
         {mode === 'uloom' && <UloomHub onRegisterBack={registerSubBack} />}
 
         {mode === 'tech' && <AutoMobileHub onRegisterBack={registerSubBack} />}
+
+        {mode === 'mta' && <MTAHub onRegisterBack={registerSubBack} />}
 
         {mode === 'encyclopedia' && (
           <EncyclopediaPage

@@ -26,8 +26,10 @@ export interface QuranAyahItem {
   numberInSurah: number;
   arabic: string;
   literalUr: string; // Al-Munjid / word-by-word literal translation
-  idiomaticUr: string; // Mahawirati Urdu translation
+  idiomaticUr: string; // Hazrat Mirza Tahir Ahmad (RA) Urdu translation
   words?: QuranWordGloss[];
+  tsText?: string; // Tafsir-e-Kabir / Tafsir-e-Saghir Urdu text
+  tsNotes?: string[]; // Bundled Urdu commentary notes (Hazrat Musleh Maud RA)
 }
 
 /** Real Mishary Rashid Alafasy full-Surah MP3 URLs (server8.mp3quran.net — public CORS-friendly CDN). */
@@ -191,123 +193,153 @@ export const QURAN_PARAS: ParaMeta[] = [
   {number: 30, nameAr: 'عم يتساءلون', nameUr: 'عم (پارہ عمّ)', startSurah: 78, startAyah: 1, surahNumbers: Array.from({length: 37}, (_, i) => 78 + i)},
 ];
 
-/** Offline bundled word-by-word literal (Al-Munjid style) + idiomatic Urdu translations for core Surahs */
+/** Offline bundled word-by-word literal + Hazrat Mirza Tahir Ahmad (RA) idiomatic Urdu translation for core Surahs */
 export const OFFLINE_SURAHS: Record<number, QuranAyahItem[]> = {
   1: [
     {
       numberInSurah: 1,
       arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-      literalUr: 'ساتھ نام — اللہ کے — نہایت مہربان — بار بار رحم فرمانے والے',
-      idiomaticUr: 'شروع اللہ کے نام سے جو بڑا مہربان، نہایت رحم والا ہے۔',
+      literalUr: 'ساتھ — نام — اللہ — بڑا ہی مہربان — بار بار رحم کرنے والا',
+      idiomaticUr: 'اللہ کے نام کے ساتھ جو بے انتہا رحم کرنے والا، بِن مانگے دینے والا (اور) بار بار رحم کرنے والا ہے۔',
       words: [
-        {ar: 'بِسْمِ', literalUr: 'نام سے'},
-        {ar: 'اللَّهِ', literalUr: 'اللہ کے'},
-        {ar: 'الرَّحْمَٰنِ', literalUr: 'نہایت مہربان'},
-        {ar: 'الرَّحِيمِ', literalUr: 'بڑا رحم والا'},
+        {ar: 'بِ', literalUr: 'ساتھ'},
+        {ar: 'اسْمِ', literalUr: 'نام'},
+        {ar: 'اللَّهِ', literalUr: 'اللہ'},
+        {ar: 'الرَّحْمَٰنِ', literalUr: 'بڑا ہی مہربان'},
+        {ar: 'الرَّحِيمِ', literalUr: 'بار بار رحم کرنے والا'},
+      ],
+      tsText: '(مَیں) اللہ کا نام لے کر جو بے حد کرم کرنے والا (اور) بار بار رحم کرنے والا ہے (پڑھتا ہوں)۔',
+      tsNotes: [
+        'بَاء کے معنے معیت اور استعانت کے ہیں اور اس کا لفظی ترجمہ ’’سے‘‘ اور ’’ساتھ‘‘ ہے مگر چونکہ ان الفاظ سے معنے واضح نہیں ہوتے اس لئے ’’لے کر‘‘ کا لفظ استعمال کیا گیا ہے جو دونوں معنوں پر مشتمل ہے۔',
       ],
     },
     {
       numberInSurah: 2,
       arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
-      literalUr: 'سب تعریفیں — اللہ ہی کے لیے ہیں — جو پالنے والا ہے — تمام جہانوں کا',
-      idiomaticUr: 'تمام تعریفیں اللہ ہی کے لیے ہیں جو سارے جہانوں کا پروردگار ہے۔',
+      literalUr: 'تمام تعریف — واسطے — اللہ — پالنے والا — تمام جہان',
+      idiomaticUr: 'تمام حمد اللہ ہی کے لئے ہے جو تمام جہانوں کا ربّ ہے۔',
       words: [
         {ar: 'الْحَمْدُ', literalUr: 'تمام تعریف'},
-        {ar: 'لِلَّهِ', literalUr: 'اللہ ہی کے لیے'},
-        {ar: 'رَبِّ', literalUr: 'رب / پالنے والا'},
-        {ar: 'الْعَالَمِينَ', literalUr: 'تمام جہانوں کا'},
+        {ar: 'لِ', literalUr: 'واسطے'},
+        {ar: 'اللَّهِ', literalUr: 'اللہ'},
+        {ar: 'رَبِّ', literalUr: 'پالنے والا'},
+        {ar: 'الْعَالَمِينَ', literalUr: 'تمام جہان'},
       ],
+      tsText: 'ہر (قسم کی) تعریف کا اللہ (ہی) مستحق ہے (جو) تمام جہانوں کا رب (ہے)۔',
     },
     {
       numberInSurah: 3,
       arabic: 'الرَّحْمَٰنِ الرَّحِيمِ',
-      literalUr: 'نہایت مہربان — بار بار رحم کرنے والا',
-      idiomaticUr: 'بڑا مہربان، نہایت رحم فرمانے والا ہے۔',
+      literalUr: 'بے انتہا رحم کرنے والا — بار بار رحم کرنے والا',
+      idiomaticUr: 'بے انتہا رحم کرنے والا، بن مانگے دینے والا (اور) بار بار رحم کرنے والا ہے۔',
       words: [
-        {ar: 'الرَّحْمَٰنِ', literalUr: 'بڑا مہربان'},
-        {ar: 'الرَّحِيمِ', literalUr: 'نہایت رحم والا'},
+        {ar: 'الرَّحْمَٰنِ', literalUr: 'بے انتہا رحم کرنے والا'},
+        {ar: 'الرَّحِيمِ', literalUr: 'بار بار رحم کرنے والا'},
       ],
+      tsText: 'بے حد کرم کرنے والا، بار بار رحم کرنے والا۔',
     },
     {
       numberInSurah: 4,
       arabic: 'مَالِكِ يَوْمِ الدِّينِ',
-      literalUr: 'مالک ہے — دن کا — بدلے / جزا کے',
-      idiomaticUr: 'روزِ جزا (قیامت) کا مالک ہے۔',
+      literalUr: 'مالک — دن — جزا سزا',
+      idiomaticUr: 'جزا سزا کے دن کا مالک ہے۔',
       words: [
         {ar: 'مَالِكِ', literalUr: 'مالک'},
-        {ar: 'يَوْمِ', literalUr: 'دن کا'},
-        {ar: 'الدِّينِ', literalUr: 'بدلے / جزا کا'},
+        {ar: 'يَوْمِ', literalUr: 'دن'},
+        {ar: 'الدِّينِ', literalUr: 'جزا سزا'},
       ],
+      tsText: '(اور) جزا سزا کے وقت کا مالک ہے۔',
     },
     {
       numberInSurah: 5,
       arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
-      literalUr: 'صرف تیری ہی — ہم عبادت کرتے ہیں — اور صرف تجھ ہی سے — ہم مدد مانگتے ہیں',
-      idiomaticUr: 'ہم صرف تیری ہی عبادت کرتے ہیں اور تجھ ہی سے مدد چاہتے ہیں۔',
+      literalUr: 'تیری ہی — ہم عبادت کرتے ہیں — اور — تجھ سے ہی — ہم مدد چاہتے ہیں',
+      idiomaticUr: 'تیری ہی ہم عبادت کرتے ہیں اور تجھی سے ہم مدد چاہتے ہیں۔',
       words: [
-        {ar: 'إِيَّاكَ', literalUr: 'صرف تیری ہی'},
+        {ar: 'إِيَّاكَ', literalUr: 'تیری ہی'},
         {ar: 'نَعْبُدُ', literalUr: 'ہم عبادت کرتے ہیں'},
-        {ar: 'وَإِيَّاكَ', literalUr: 'اور تجھ ہی سے'},
-        {ar: 'نَسْتَعِينُ', literalUr: 'ہم مدد مانگتے ہیں'},
+        {ar: 'وَ', literalUr: 'اور'},
+        {ar: 'إِيَّاكَ', literalUr: 'تجھ سے ہی'},
+        {ar: 'نَسْتَعِينُ', literalUr: 'ہم مدد چاہتے ہیں'},
       ],
+      tsText: '(اے خدا)! ہم تیری ہی عبادت کرتے ہیں اور تجھ سے ہی مدد مانگتے ہیں۔',
     },
     {
       numberInSurah: 6,
       arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
-      literalUr: 'ہدایت دے ہمیں — راستہ — سیدھا',
-      idiomaticUr: 'ہمیں سیدھا راستہ دکھا۔',
+      literalUr: 'دکھا — ہمیں — راستہ — سیدھا',
+      idiomaticUr: 'ہمیں سیدھے راستہ پر چلا۔',
       words: [
-        {ar: 'اهْدِنَا', literalUr: 'ہمیں راستہ دکھا'},
+        {ar: 'اهْدِ', literalUr: 'دکھا'},
+        {ar: 'نَا', literalUr: 'ہمیں'},
         {ar: 'الصِّرَاطَ', literalUr: 'راستہ'},
         {ar: 'الْمُسْتَقِيمَ', literalUr: 'سیدھا'},
       ],
+      tsText: 'ہمیں سیدھے راستے پر چلا۔',
     },
     {
       numberInSurah: 7,
       arabic: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ',
-      literalUr: 'راستہ ان لوگوں کا — تو نے انعام کیا جن پر — نہ ان کا جن پر غضب کیا گیا — اور نہ گمراہوں کا',
-      idiomaticUr: 'ان لوگوں کا راستہ جن پر تو نے انعام فرمایا، نہ ان کا جن پر غضب ہوا اور نہ بھٹکے ہوؤں کا۔',
+      literalUr: 'راستہ — جو لوگ — انعام کیا تو نے — ان پر — نہ — غضب کیا گیا — ان پر — اور — نہ — گمراہ (جمع)',
+      idiomaticUr: 'ان لوگوں کے راستہ پر جن پر تُو نے انعام کیا۔ جن پر غضب نہیں کیا گیا اور جو گمراہ نہیں ہوئے۔',
       words: [
         {ar: 'صِرَاطَ', literalUr: 'راستہ'},
-        {ar: 'الَّذِينَ', literalUr: 'ان لوگوں کا'},
-        {ar: 'أَنْعَمْتَ', literalUr: 'تو نے انعام کیا'},
+        {ar: 'الَّذِينَ', literalUr: 'جو لوگ'},
+        {ar: 'أَنْعَمْتَ', literalUr: 'انعام کیا تو نے'},
         {ar: 'عَلَيْهِمْ', literalUr: 'ان پر'},
-        {ar: 'غَيْرِ', literalUr: 'بغیر / نہ'},
-        {ar: 'الْمَغْضُوبِ', literalUr: 'غضب کیے گئے'},
-        {ar: 'وَلَا', literalUr: 'اور نہ'},
-        {ar: 'الضَّالِّينَ', literalUr: 'گمراہ لوگ'},
+        {ar: 'غَيْرِ', literalUr: 'نہ'},
+        {ar: 'الْمَغْضُوبِ', literalUr: 'غضب کیا گیا'},
+        {ar: 'عَلَيْهِمْ', literalUr: 'ان پر'},
+        {ar: 'وَ', literalUr: 'اور'},
+        {ar: 'لَا', literalUr: 'نہ'},
+        {ar: 'الضَّالِّينَ', literalUr: 'گمراہ (جمع)'},
       ],
+      tsText: 'ان لوگوں کے راستے پر جن پر تو نے انعام کیا ہے جن پر نہ تو تیرا (بعد) میں غضب نازل ہوا (ہے) اور نہ وہ (بعد میں) گمراہ (ہو گئے) ہیں',
     },
   ],
   112: [
-    {numberInSurah: 1, arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ', literalUr: 'آپ کہہ دیں — وہ — اللہ — ایک ہے', idiomaticUr: 'کہہ دیجیے: وہ اللہ ایک ہے۔', words: [{ar: 'قُلْ', literalUr: 'کہہ دیں'}, {ar: 'هُوَ', literalUr: 'وہ'}, {ar: 'اللَّهُ', literalUr: 'اللہ'}, {ar: 'أَحَدٌ', literalUr: 'ایک ہے'}]},
-    {numberInSurah: 2, arabic: 'اللَّهُ الصَّمَدُ', literalUr: 'اللہ — بے نیاز ہے', idiomaticUr: 'اللہ سب سے بے نیاز ہے۔', words: [{ar: 'اللَّهُ', literalUr: 'اللہ'}, {ar: 'الصَّمَدُ', literalUr: 'بے نیاز'}]},
-    {numberInSurah: 3, arabic: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', literalUr: 'نہ اس نے جنا — اور نہ وہ جنا گیا', idiomaticUr: 'نہ اس کی کوئی اولاد ہے اور نہ وہ کسی سے پیدا ہوا۔', words: [{ar: 'لَمْ يَلِدْ', literalUr: 'نہ جنا'}, {ar: 'وَلَمْ يُولَدْ', literalUr: 'نہ جنا گیا'}]},
-    {numberInSurah: 4, arabic: 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ', literalUr: 'اور نہ ہے — اس کے لیے — ہمسر / برابر — کوئی ایک', idiomaticUr: 'اور اس کے برابر کوئی بھی نہیں۔', words: [{ar: 'وَلَمْ يَكُن', literalUr: 'اور نہ ہے'}, {ar: 'لَّهُ', literalUr: 'اس کا'}, {ar: 'كُفُوًا', literalUr: 'ہمسر'}, {ar: 'أَحَدٌ', literalUr: 'کوئی ایک'}]},
+    {numberInSurah: 1, arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ', literalUr: 'کہو — وہ — اللہ — اکیلا', idiomaticUr: 'تُو کہہ دے کہ وہ اللہ ایک ہی ہے۔', words: [{ar: 'قُلْ', literalUr: 'کہو'}, {ar: 'هُوَ', literalUr: 'وہ'}, {ar: 'اللَّهُ', literalUr: 'اللہ'}, {ar: 'أَحَدٌ', literalUr: 'اکیلا'}]},
+    {numberInSurah: 2, arabic: 'اللَّهُ الصَّمَدُ', literalUr: 'اللہ — بے نیاز', idiomaticUr: 'اللہ بے احتیاج ہے۔', words: [{ar: 'اللَّهُ', literalUr: 'اللہ'}, {ar: 'الصَّمَدُ', literalUr: 'بے نیاز'}]},
+    {numberInSurah: 3, arabic: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', literalUr: 'نہیں — پیدا کیا اس نے — اور — نہیں — وہ پیدا کیا گیا', idiomaticUr: 'نہ اُس نے کسی کو جنا اور نہ وہ جنا گیا۔', words: [{ar: 'لَمْ يَلِدْ', literalUr: 'نہ جنا'}, {ar: 'وَلَمْ يُولَدْ', literalUr: 'نہ جنا گیا'}]},
+    {numberInSurah: 4, arabic: 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ', literalUr: 'اور — نہیں — ہوا — واسطے اس کے — برابر کا — کوئی ایک', idiomaticUr: 'اور اُس کا کبھی کوئی ہمسر نہیں ہوا۔', words: [{ar: 'وَلَمْ يَكُن', literalUr: 'اور نہیں ہوا'}, {ar: 'لَّهُ', literalUr: 'واسطے اس کے'}, {ar: 'كُفُوًا', literalUr: 'ہمسر'}, {ar: 'أَحَدٌ', literalUr: 'کوئی ایک'}]},
   ],
   113: [
-    {numberInSurah: 1, arabic: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', literalUr: 'کہہ دیں — میں پناہ مانگتا ہوں — صبح کے رب کی', idiomaticUr: 'کہہ دو میں صبح کے مالک کی پناہ مانگتا ہوں۔'},
-    {numberInSurah: 2, arabic: 'مِن شَرِّ مَا خَلَقَ', literalUr: 'شر سے — اس چیز کے — جو اس نے پیدا کی', idiomaticUr: 'ہر اس چیز کے شر سے جو اس نے پیدا کی۔'},
-    {numberInSurah: 3, arabic: 'وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ', literalUr: 'اور شر سے — اندھیری رات کے — جب وہ چھا جائے', idiomaticUr: 'اور اندھیری رات کی برائی سے جب وہ چھا جائے۔'},
-    {numberInSurah: 4, arabic: 'وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ', literalUr: 'اور شر سے — پھونکنے والیوں کے — گرہوں میں', idiomaticUr: 'اور گرہوں میں پھونک مارنے والی جادوگرنیوں کے شر سے۔'},
-    {numberInSurah: 5, arabic: 'وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ', literalUr: 'اور شر سے — حسد کرنے والے کے — جب وہ حسد کرے', idiomaticUr: 'اور حسد کرنے والے کے شر سے جب وہ حسد کرے۔'},
+    {numberInSurah: 1, arabic: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', literalUr: 'کہو — میں پناہ مانگتا ہوں — رب — پھاڑ کر نکالنے والا', idiomaticUr: 'تُو کہہ دے کہ میں (چیزوں کو) پھاڑ کر (نئی چیز) پیدا کرنے والے ربّ کی پناہ مانگتا ہوں۔'},
+    {numberInSurah: 2, arabic: 'مِن شَرِّ مَا خَلَقَ', literalUr: 'سے — برائی — جو — اس نے پیدا کیا', idiomaticUr: 'اُس کے شر سے جو اس نے پیدا کیا۔'},
+    {numberInSurah: 3, arabic: 'وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ', literalUr: 'اور — سے — شر — چھا جانے والی رات — جب — چھا جائے', idiomaticUr: 'اور اندھیرا کرنے والے کے شر سے جب وہ چھا چکا ہو۔'},
+    {numberInSurah: 4, arabic: 'وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ', literalUr: 'اور — سے — شر — پھونکنے والیاں — میں — گرہوں', idiomaticUr: 'اور گِرہوں میں پھونکنے والیوں کے شر سے۔'},
+    {numberInSurah: 5, arabic: 'وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ', literalUr: 'اور — سے — شر — حسد کرنے والا — جب — وہ حسد کرے', idiomaticUr: 'اور حاسد کے شر سے جب وہ حسد کرے۔'},
   ],
   114: [
-    {numberInSurah: 1, arabic: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', literalUr: 'کہہ دیں — میں پناہ مانگتا ہوں — لوگوں کے رب کی', idiomaticUr: 'کہہ دو میں لوگوں کے رب کی پناہ میں آتا ہوں۔'},
-    {numberInSurah: 2, arabic: 'مَلِكِ النَّاسِ', literalUr: 'بادشاہ — لوگوں کا', idiomaticUr: 'لوگوں کے بادشاہ کی۔'},
-    {numberInSurah: 3, arabic: 'إِلَٰهِ النَّاسِ', literalUr: 'معبود — لوگوں کا', idiomaticUr: 'لوگوں کے معبود کی۔'},
-    {numberInSurah: 4, arabic: 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ', literalUr: 'شر سے — وسوسہ ڈالنے والے — پیچھے ہٹ جانے والے کے', idiomaticUr: 'وسوسہ ڈالنے والے شیطان کے شر سے جو (ذکر پر) پیچھے ہٹ جاتا ہے۔'},
-    {numberInSurah: 5, arabic: 'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', literalUr: 'وہ جو — وسوسہ ڈالتا ہے — سینوں میں — لوگوں کے', idiomaticUr: 'جو لوگوں کے دلوں میں وسوسے ڈالتا ہے۔'},
-    {numberInSurah: 6, arabic: 'مِنَ الْجِنَّةِ وَالنَّاسِ', literalUr: 'جنوں میں سے — اور انسانوں میں سے', idiomaticUr: 'خواہ وہ جنات میں سے ہو یا انسانوں میں سے۔'},
+    {numberInSurah: 1, arabic: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', literalUr: 'کہو — میں پناہ مانگتا ہوں — رب — انسان', idiomaticUr: 'تُو کہہ دے کہ میں انسانوں کے ربّ کی پناہ مانگتا ہوں۔'},
+    {numberInSurah: 2, arabic: 'مَلِكِ النَّاسِ', literalUr: 'بادشاہ — انسان', idiomaticUr: 'انسانوں کے بادشاہ کی۔'},
+    {numberInSurah: 3, arabic: 'إِلَٰهِ النَّاسِ', literalUr: 'معبود — انسان', idiomaticUr: 'انسانوں کے معبود کی۔'},
+    {numberInSurah: 4, arabic: 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ', literalUr: 'سے — شر — وسوسہ ڈالنے والا — پیچھے ہٹنے والا', idiomaticUr: 'بکثرت وسوسے پیدا کرنے والے کے شرّ سے، جو وسوسہ ڈال کر پیچھے ہٹ جاتا ہے۔'},
+    {numberInSurah: 5, arabic: 'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', literalUr: 'جو — وسوسے ڈالتا ہے — میں — سینے — انسان', idiomaticUr: 'وہ جو انسانوں کے دلوں میں وسوسے ڈالتا ہے۔'},
+    {numberInSurah: 6, arabic: 'مِنَ الْجِنَّةِ وَالنَّاسِ', literalUr: 'سے — جن — اور — انسان', idiomaticUr: '(خواہ) وہ جنوں میں سے ہو (یعنی بڑے لوگوں میں سے) یا عوام الناس میں سے۔'},
   ],
 };
 
+interface BundledAyahRecord {
+  v: number;
+  v_: number;
+  ar?: string;
+  ur?: string;
+  literalUr?: string;
+  words?: QuranWordGloss[];
+  tsText?: string;
+  tsNotes?: string[];
+}
+
 /**
- * Fetches full Surah Arabic + Urdu idiomatic (Jalandhry) + Urdu literal/word-by-word (Al-Munjid style via Quran.com v4 word API)
- * with graceful offline fallback and localStorage caching.
+ * Loads full Surah (all 6,236 ayahs bundled locally under /public/quran-tahir/1..114.json)
+ * featuring Hazrat Khalifatul Masih IV Mirza Tahir Ahmad (RA)'s Urdu translation,
+ * word-by-word literal glosses, and Tafsir-e-Kabir / Hazrat Musleh Maud (RA) notes.
  */
 export async function fetchSurahWithTranslations(surahNumber: number): Promise<QuranAyahItem[]> {
-  const cacheKey = `ag_quran_surah_v1_${surahNumber}`;
+  const s = Math.max(1, Math.min(114, Math.floor(surahNumber)));
+  const cacheKey = `ag_quran_tahir_v2_${s}`;
+
   try {
     const cached = localStorage.getItem(cacheKey);
     if (cached) {
@@ -315,79 +347,84 @@ export async function fetchSurahWithTranslations(surahNumber: number): Promise<Q
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch {
-    // ignore
+    // ignore storage access issues
   }
 
   try {
-    const [resMain, resWord] = await Promise.allSettled([
-      fetch(
-        `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,ur.jalandhry,ur.junagarhi`,
-        {signal: AbortSignal.timeout(9000)},
-      ),
-      fetch(
-        `https://api.quran.com/api/v4/verses/by_chapter/${surahNumber}?language=ur&words=true&word_fields=text_uthmani,translation&per_page=300`,
-        {signal: AbortSignal.timeout(9000)},
-      ),
-    ]);
+    const localRes = await fetch(`/quran-tahir/${s}.json`, {signal: AbortSignal.timeout(8000)});
+    if (localRes.ok) {
+      const raw = (await localRes.json()) as BundledAyahRecord[];
+      if (Array.isArray(raw) && raw.length > 0) {
+        const items: QuranAyahItem[] = raw
+          .filter((x) => x.v_ >= 1)
+          .map((x) => ({
+            numberInSurah: x.v_,
+            arabic: x.ar || '',
+            literalUr: x.literalUr || '',
+            idiomaticUr: x.ur || '',
+            words: Array.isArray(x.words) ? x.words : undefined,
+            tsText: x.tsText || undefined,
+            tsNotes: Array.isArray(x.tsNotes) && x.tsNotes.length > 0 ? x.tsNotes : undefined,
+          }));
 
-    if (resMain.status === 'fulfilled' && resMain.value.ok) {
-      const json = await resMain.value.json();
-      const editions = json?.data;
-      if (Array.isArray(editions) && editions.length >= 2) {
-        const arList = editions[0]?.ayahs || [];
-        const jalandhry = editions[1]?.ayahs || [];
-        const junagarhi = editions[2]?.ayahs || [];
-
-        const wordMap = new Map<number, {words: QuranWordGloss[]; literalUr: string}>();
-        if (resWord.status === 'fulfilled' && resWord.value.ok) {
-          const wJson = await resWord.value.json();
-          const verses = Array.isArray(wJson?.verses) ? wJson.verses : [];
-          for (const v of verses) {
-            const ayahNum = Number(v.verse_number);
-            const glosses: QuranWordGloss[] = (v.words || [])
-              .filter((w: {char_type_name?: string}) => w.char_type_name === 'word')
-              .map((w: {text_uthmani?: string; translation?: {text?: string}}) => ({
-                ar: w.text_uthmani || '',
-                literalUr: w.translation?.text || '',
-              }));
-            const literalUr = glosses
-              .map((g) => g.literalUr)
-              .filter(Boolean)
-              .join(' — ');
-            if (ayahNum > 0) wordMap.set(ayahNum, {words: glosses, literalUr});
+        if (items.length > 0) {
+          try {
+            if (s > 2) localStorage.setItem(cacheKey, JSON.stringify(items));
+          } catch {
+            // quota
           }
+          return items;
         }
-
-        const items: QuranAyahItem[] = arList.map((a: {numberInSurah: number; text: string}, i: number) => {
-          const wm = wordMap.get(a.numberInSurah);
-          const offlineAyah = OFFLINE_SURAHS[surahNumber]?.find((x) => x.numberInSurah === a.numberInSurah);
-          return {
-            numberInSurah: a.numberInSurah,
-            arabic: a.text,
-            literalUr:
-              wm?.literalUr ||
-              offlineAyah?.literalUr ||
-              junagarhi[i]?.text ||
-              jalandhry[i]?.text ||
-              '',
-            idiomaticUr: jalandhry[i]?.text || offlineAyah?.idiomaticUr || '',
-            words: wm?.words || offlineAyah?.words,
-          };
-        });
-
-        try {
-          if (surahNumber > 2 || items.length < 150) {
-            localStorage.setItem(cacheKey, JSON.stringify(items));
-          }
-        } catch {
-          // quota
-        }
-        return items;
       }
     }
   } catch {
-    // offline fallback below
+    // fall through to offline/live fallback
   }
 
-  return OFFLINE_SURAHS[surahNumber] || [];
+  if (OFFLINE_SURAHS[s]) {
+    return OFFLINE_SURAHS[s];
+  }
+
+  // Fallback live ReadQuran API if local JSON asset cannot be fetched in non-browser environment
+  try {
+    const meta = QURAN_SURAHS.find((m) => m.number === s);
+    const maxV = meta ? (s === 1 || s === 9 ? meta.ayahs : meta.ayahs + 1) : 20;
+    const items: QuranAyahItem[] = [];
+    for (let from = 1; from <= maxV; from += 10) {
+      const to = Math.min(maxV, from + 9);
+      const res = await fetch(`https://api.readquran.app/chapter/${s}:${from}-${to}`, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({ar: true, ur: true, ts: true, sp_ur: true, f: 1}),
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!res.ok) break;
+      const batch = (await res.json()) as Array<{
+        v_: number;
+        ar?: string;
+        ur?: {text?: string};
+        ts?: {text?: string; notes?: Array<string | {note?: string}>};
+        sp_ur?: Array<{ar?: string; _ar?: string; ur?: string}>;
+      }>;
+      for (const x of batch) {
+        if (x.v_ < 1) continue;
+        const words: QuranWordGloss[] = Array.isArray(x.sp_ur)
+          ? x.sp_ur.map((w) => ({ar: w.ar || w._ar || '', literalUr: w.ur || ''}))
+          : [];
+        items.push({
+          numberInSurah: x.v_,
+          arabic: (x.ar || '').replace(/\s*﴿[۰-۹\d]+﴾\s*$/, '').trim(),
+          literalUr: words.map((w) => w.literalUr).filter(Boolean).join(' — '),
+          idiomaticUr: x.ur?.text || '',
+          words,
+          tsText: x.ts?.text || undefined,
+        });
+      }
+    }
+    if (items.length > 0) return items;
+  } catch {
+    // ignore
+  }
+
+  return OFFLINE_SURAHS[s] || [];
 }

@@ -111,6 +111,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
 
   // Universal +50 pagination counts
   const [surahVisible, setSurahVisible] = useState(50);
+  const [ayahVisible, setAyahVisible] = useState(50);
   const [rootsVisible, setRootsVisible] = useState(50);
   const [scienceVisible, setScienceVisible] = useState(50);
   const [chapterVisible, setChapterVisible] = useState(50);
@@ -215,11 +216,12 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
     return () => onRegisterBack(null, false);
   }, [onRegisterBack, stepBack, hasInternalBack]);
 
-  // Load Surah ayahs with word-by-word Al-Munjid + idiomatic Urdu
+  // Load Surah ayahs with word-by-word literal + Hazrat Mirza Tahir Ahmad (RA) Urdu translation
   useEffect(() => {
     if (!selectedSurahNum) return;
     let alive = true;
     setOpenTafsirByAyah({});
+    setAyahVisible(50);
     const offline = OFFLINE_SURAHS[selectedSurahNum];
     if (offline) setAyahs(offline);
     else setAyahs([]);
@@ -455,7 +457,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                     {
                       id: 'surah' as const,
                       title: 'سورتیں',
-                      subtitle: `${QURAN_SURAHS.length} سورتیں · لفظی و محاوراتی ترجمہ · 2 مفصل تفاسیر`,
+                      subtitle: `${QURAN_SURAHS.length} سورتیں · ترجمہ حضرت مرزا طاہر احمدؒ · تفسیرِ کبیر و ابنِ کثیر`,
                     },
                     {
                       id: 'para' as const,
@@ -1259,9 +1261,12 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {ayahs.map((a) => {
+                  <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
+                    کل آیات: {ayahs.length} · ترجمہ: حضرت خلیفۃ المسیح الرابع مرزا طاہر احمدؒ
+                  </div>
+                  {ayahs.slice(0, ayahVisible).map((a) => {
                     const copyKey = `q_${activeSurahMeta.number}_${a.numberInSurah}`;
-                    const fullCopyText = `${a.arabic}\nلفظی: ${a.literalUr}\nمحاوراتی: ${a.idiomaticUr}\n(سورۃ ${activeSurahMeta.nameUr}، آیت ${a.numberInSurah})`;
+                    const fullCopyText = `${a.arabic}\nلفظی: ${a.literalUr}\nترجمہ (حضرت مرزا طاہر احمدؒ): ${a.idiomaticUr}\n(سورۃ ${activeSurahMeta.nameUr}، آیت ${a.numberInSurah})`;
                     const selectedTafsirId = openTafsirByAyah[a.numberInSurah];
                     const selectedScholar = selectedTafsirId
                       ? ALL_TAFSIRS.find((t) => t.id === selectedTafsirId)
@@ -1331,8 +1336,8 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
 
                         {(translationView === 'both' || translationView === 'idiomatic') && (
                           <div className="space-y-0.5">
-                            <div className="text-[10px] font-black text-[#60736C]">
-                              محاوراتی اردو ترجمہ:
+                            <div className="text-[10px] font-black text-[#1B5548]">
+                              محاوراتی اردو ترجمہ (حضرت خلیفۃ المسیح الرابع مرزا طاہر احمدؒ):
                             </div>
                             <p className="text-sm text-[#172824] leading-7 font-semibold">
                               {a.idiomaticUr}
@@ -1428,6 +1433,13 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                       </div>
                     );
                   })}
+                  <LoadMoreBar
+                    shown={Math.min(ayahVisible, ayahs.length)}
+                    total={ayahs.length}
+                    step={50}
+                    unitUr="آیات"
+                    onLoadMore={() => setAyahVisible((p) => p + 50)}
+                  />
                 </div>
               )}
             </div>

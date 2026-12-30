@@ -2,16 +2,12 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   ArrowRight,
   Award,
-  BatteryCharging,
   Building2,
-  Camera,
   Car,
   ChevronLeft,
   Cpu,
-  Gauge,
   History,
   Search,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Tag,
@@ -32,6 +28,15 @@ import {
   searchMobiles,
   TOP_10_MOBILE_BRANDS,
 } from '../data/mobilesCatalog';
+import {
+  buildCar10xEncyclopedia,
+  buildMobile10xEncyclopedia,
+} from '../data/autoMobileDeepDetail';
+import {
+  CarModelVisual,
+  MobileModelVisual,
+  StudioPhotoBanner,
+} from './AutoMobileVisuals';
 import {LoadMoreBar} from './LoadMoreBar';
 
 type CategoryType = 'cars' | 'mobiles' | null;
@@ -130,6 +135,9 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
   if (selectedCar) {
     const t = selectedCar.technicalSpecsUr;
     const ei = selectedCar.exteriorInteriorUr;
+    const brandObj = TOP_10_CAR_BRANDS.find((b) => b.id === selectedCar.brandId);
+    const deepSections = buildCar10xEncyclopedia(selectedCar, brandObj);
+
     return (
       <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4 text-right">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -163,6 +171,9 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
+            {/* Hero Visual of this Car Model */}
+            <CarModelVisual car={selectedCar} variant="hero" />
+
             {/* Pricing USD & PKR */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5">
@@ -185,25 +196,7 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
               </div>
             </div>
 
-            {/* Origin, Inventor, Why & How Built */}
-            <section className="rounded-2xl bg-[#F4FAF7] border border-[#CFE4DA] p-4 space-y-2">
-              <h3 className="text-sm font-black text-[#123D33] flex items-center gap-1.5">
-                <History className="w-4 h-4 text-[#1B5548]" />
-                <span>تاریخ، موجد اور تیاری کا مقصد (کب، کہاں، کیوں اور کیسے بنی؟)</span>
-              </h3>
-              <div className="text-xs sm:text-sm text-[#1E332C] leading-7 space-y-1.5">
-                <p>
-                  <strong className="text-[#123D33]">موجد / مقام و دور:</strong>{' '}
-                  {selectedCar.inventorAndOriginUr} ({selectedCar.yearsRange})
-                </p>
-                <p>
-                  <strong className="text-[#123D33]">کیوں اور کیسے بنائی گئی:</strong>{' '}
-                  {selectedCar.whyAndHowUr}
-                </p>
-              </div>
-            </section>
-
-            {/* Technical Specs Grid */}
+            {/* Technical Specs Summary Table */}
             <section className="rounded-2xl bg-white border border-[#DCE6E1] p-4 space-y-2.5">
               <h3 className="text-sm font-black text-[#123D33] flex items-center gap-1.5">
                 <Wrench className="w-4 h-4 text-[#1B5548]" />
@@ -218,6 +211,7 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                   {label: 'ڈرائیو سسٹم (Drivetrain)', value: t.drivetrain},
                   {label: 'مائلیج / الیکٹرک رینج', value: t.fuelOrRange},
                   {label: 'بریکس، سسپنشن و حفاظتی نظام', value: t.brakesSafety},
+                  {label: 'جسامت و پیمائش', value: ei.dimensions},
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -230,24 +224,39 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
               </div>
             </section>
 
-            {/* Exterior, Interior & Dimensions */}
-            <section className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-4 space-y-2">
-              <h3 className="text-sm font-black text-[#1E3A8A] flex items-center gap-1.5">
-                <Gauge className="w-4 h-4 text-[#1E40AF]" />
-                <span>بیرونی ڈیزائن، انٹیرئیر اور پیمائش (Features)</span>
-              </h3>
-              <div className="text-xs sm:text-sm text-[#1E3A8A] leading-7 space-y-1.5">
-                <p>
-                  <strong>بیرونی فیچرز (Exterior):</strong> {ei.exterior}
-                </p>
-                <p>
-                  <strong>اندرونی فیچرز (Interior):</strong> {ei.interior}
-                </p>
-                <p>
-                  <strong>جسامت و وزن (Dimensions):</strong> {ei.dimensions}
-                </p>
+            {/* 10x Deep Encyclopedia Sections */}
+            <div className="space-y-3">
+              <div className="text-xs font-black text-[#1B5548] px-1">
+                مکمل 10 ابواب پر مشتمل انسائیکلوپیڈیا تفصیل:
               </div>
-            </section>
+              {deepSections.map((sec) => (
+                <section
+                  key={sec.id}
+                  className="rounded-2xl bg-[#F8FBFA] border border-[#D4E6DD] p-4 space-y-2.5"
+                >
+                  <h3 className="text-sm font-black text-[#123D33] flex items-center gap-1.5">
+                    <History className="w-4 h-4 text-[#1B5548] shrink-0" />
+                    <span>{sec.titleUr}</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#1E332C] leading-7 whitespace-pre-line">
+                    {sec.contentUr}
+                  </p>
+                  {sec.metrics && sec.metrics.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                      {sec.metrics.map((m) => (
+                        <div
+                          key={m.label}
+                          className="rounded-xl bg-white border border-[#E2EEE8] px-3 py-2 text-[11px]"
+                        >
+                          <span className="font-black text-[#123D33]">{m.label}: </span>
+                          <span className="font-semibold text-[#314740]">{m.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
           </div>
         </article>
       </div>
@@ -256,6 +265,9 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
 
   // ==================== LEVEL 4B: SINGLE MOBILE MODEL DETAIL ====================
   if (selectedMobile) {
+    const brandObj = TOP_10_MOBILE_BRANDS.find((b) => b.id === selectedMobile.brandId);
+    const deepSections = buildMobile10xEncyclopedia(selectedMobile, brandObj);
+
     return (
       <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4 text-right">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -289,6 +301,9 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
+            {/* Hero Visual of this Mobile Model */}
+            <MobileModelVisual mobile={selectedMobile} variant="hero" />
+
             {/* Pricing USD & PKR */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5">
@@ -311,21 +326,6 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
               </div>
             </div>
 
-            <section className="rounded-2xl bg-[#F4FAF7] border border-[#CFE4DA] p-4 space-y-1.5">
-              <h3 className="text-sm font-black text-[#123D33] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#1B5548]" />
-                <span>کیوں بنا اور خاص بات (Highlights & Origin)</span>
-              </h3>
-              <p className="text-xs sm:text-sm text-[#1E332C] leading-7">
-                <strong className="text-[#123D33]">خاص فیچر:</strong>{' '}
-                {selectedMobile.featuresHighlightUr}
-              </p>
-              <p className="text-xs sm:text-sm text-[#314740] leading-7">
-                <strong className="text-[#123D33]">تاریخی پسِ منظر:</strong>{' '}
-                {selectedMobile.whyAndHowUr}
-              </p>
-            </section>
-
             {/* Full Specs Table */}
             <section className="rounded-2xl bg-white border border-[#DCE6E1] p-4 space-y-2.5">
               <h3 className="text-sm font-black text-[#123D33] flex items-center gap-1.5">
@@ -334,14 +334,14 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
               </h3>
               <div className="space-y-1.5">
                 {[
-                  {label: 'آپریٹنگ سسٹم (OS)', value: selectedMobile.osUr, icon: Smartphone},
-                  {label: 'پروسیسر / چپ سیٹ', value: selectedMobile.chipsetUr, icon: Cpu},
-                  {label: 'اسکرین / ڈسپلے', value: selectedMobile.displayUr, icon: Sparkles},
-                  {label: 'ریم و اسٹوریج', value: selectedMobile.ramStorageUr, icon: ShieldCheck},
-                  {label: 'پچھلا کیمرہ (Rear)', value: selectedMobile.rearCameraUr, icon: Camera},
-                  {label: 'فرنٹ سیلفی کیمرہ', value: selectedMobile.frontCameraUr, icon: Camera},
-                  {label: 'بیٹری و چارجنگ', value: selectedMobile.batteryChargingUr, icon: BatteryCharging},
-                  {label: 'باڈی، تحفظ و کنیکٹیویٹی', value: selectedMobile.connectivityBuildUr, icon: ShieldCheck},
+                  {label: 'آپریٹنگ سسٹم (OS)', value: selectedMobile.osUr},
+                  {label: 'پروسیسر / چپ سیٹ', value: selectedMobile.chipsetUr},
+                  {label: 'اسکرین / ڈسپلے', value: selectedMobile.displayUr},
+                  {label: 'ریم و اسٹوریج', value: selectedMobile.ramStorageUr},
+                  {label: 'پچھلا کیمرہ (Rear)', value: selectedMobile.rearCameraUr},
+                  {label: 'فرنٹ سیلفی کیمرہ', value: selectedMobile.frontCameraUr},
+                  {label: 'بیٹری و چارجنگ', value: selectedMobile.batteryChargingUr},
+                  {label: 'باڈی، تحفظ و کنیکٹیویٹی', value: selectedMobile.connectivityBuildUr},
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -353,6 +353,40 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                 ))}
               </div>
             </section>
+
+            {/* 10x Deep Encyclopedia Sections */}
+            <div className="space-y-3">
+              <div className="text-xs font-black text-[#1D4ED8] px-1">
+                مکمل 10 ابواب پر مشتمل انسائیکلوپیڈیا تجزیہ:
+              </div>
+              {deepSections.map((sec) => (
+                <section
+                  key={sec.id}
+                  className="rounded-2xl bg-[#F8FAFC] border border-[#D4E0F5] p-4 space-y-2.5"
+                >
+                  <h3 className="text-sm font-black text-[#1E3A8A] flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+                    <span>{sec.titleUr}</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#1E293B] leading-7 whitespace-pre-line">
+                    {sec.contentUr}
+                  </p>
+                  {sec.metrics && sec.metrics.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                      {sec.metrics.map((m) => (
+                        <div
+                          key={m.label}
+                          className="rounded-xl bg-white border border-[#E2E8F0] px-3 py-2 text-[11px]"
+                        >
+                          <span className="font-black text-[#1E3A8A]">{m.label}: </span>
+                          <span className="font-semibold text-[#334155]">{m.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
           </div>
         </article>
       </div>
@@ -458,6 +492,18 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
               </div>
             </div>
           </section>
+        )}
+
+        {!activeBrand && (
+          <StudioPhotoBanner
+            kind={isCars ? 'cars-sedan' : 'mobiles'}
+            titleUr={isCars ? 'دنیا کی ٹاپ 10 کار ساز کمپنیاں (اے ٹو زی)' : 'دنیا کی ٹاپ 10 موبائل ساز کمپنیاں (اے ٹو زی)'}
+            subtitleUr={
+              isCars
+                ? `${ALL_CARS_CATALOG.length} سے زائد گاڑیوں کے ماڈلز مع تصویر اور 10 ابواب کی مکمل تفصیل`
+                : `${ALL_MOBILES_CATALOG.length} سے زائد موبائل ماڈلز مع تصویر اور 10 ابواب کی مکمل تفصیل`
+            }
+          />
         )}
 
         {/* Search Input + Era Filter */}
@@ -580,9 +626,10 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                     setSelectedCar(car);
                     window.scrollTo(0, 0);
                   }}
-                  className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-4 text-right transition-colors shadow-2xs"
+                  className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-3.5 text-right transition-colors shadow-2xs"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-3">
+                    <CarModelVisual car={car} variant="thumb" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-bold text-[#1B5548]">
                         {car.brandNameUr} · {car.yearsRange} · {car.bodyTypeUr}
@@ -590,17 +637,14 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                       <h3 className="text-base font-black text-[#123D33] mt-0.5 break-words">
                         {car.modelNameUr}
                       </h3>
-                      <div dir="ltr" className="text-[11px] font-semibold text-[#5E736B] text-right">
+                      <div dir="ltr" className="text-[11px] font-semibold text-[#5E736B] text-right truncate">
                         {car.modelNameEn}
                       </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#425850]">
+                        <span className="truncate">{car.technicalSpecsUr.engine}</span>
+                        <span className="text-[#047857] font-black tabular-nums">{car.pricePkrUr}</span>
+                      </div>
                     </div>
-                    <span className="text-xs font-bold text-[#1B5548] shrink-0 mt-1">
-                      تفصیل و قیمت ←
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#425850]">
-                    <span className="truncate">{car.technicalSpecsUr.engine}</span>
-                    <span className="text-[#047857] font-black tabular-nums">{car.pricePkrUr}</span>
                   </div>
                 </button>
               ))}
@@ -614,9 +658,10 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                     setSelectedMobile(mob);
                     window.scrollTo(0, 0);
                   }}
-                  className="w-full rounded-2xl bg-white hover:bg-[#F4F8FF] border border-[#D4E0F5] p-4 text-right transition-colors shadow-2xs"
+                  className="w-full rounded-2xl bg-white hover:bg-[#F4F8FF] border border-[#D4E0F5] p-3.5 text-right transition-colors shadow-2xs"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-3">
+                    <MobileModelVisual mobile={mob} variant="thumb" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-bold text-[#1D4ED8]">
                         {mob.brandNameUr} · {mob.releaseYear} · {mob.eraUr}
@@ -624,17 +669,14 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
                       <h3 className="text-base font-black text-[#123D33] mt-0.5 break-words">
                         {mob.modelNameUr}
                       </h3>
-                      <div dir="ltr" className="text-[11px] font-semibold text-[#5E736B] text-right">
+                      <div dir="ltr" className="text-[11px] font-semibold text-[#5E736B] text-right truncate">
                         {mob.modelNameEn}
                       </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#425850]">
+                        <span className="truncate">{mob.chipsetUr}</span>
+                        <span className="text-[#047857] font-black tabular-nums">{mob.pricePkrUr}</span>
+                      </div>
                     </div>
-                    <span className="text-xs font-bold text-[#1D4ED8] shrink-0 mt-1">
-                      اسپیکس و قیمت ←
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#425850]">
-                    <span className="truncate">{mob.chipsetUr}</span>
-                    <span className="text-[#047857] font-black tabular-nums">{mob.pricePkrUr}</span>
                   </div>
                 </button>
               ))}
@@ -661,19 +703,11 @@ export const AutoMobileHub: React.FC<AutoMobileHubProps> = ({onRegisterBack}) =>
   // ==================== LEVEL 1: ROOT VERTICAL LIST (گاڑیاں & موبائلز) ====================
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4 text-right">
-      <section className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-5 shadow-md">
-        <div className="flex items-center gap-2.5">
-          <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-            <Car className="w-5 h-5 text-[#FDE047]" />
-          </span>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black">گاڑیاں اور موبائلز</h2>
-            <p className="text-[11px] font-bold text-[#CBEFE2] mt-0.5 tabular-nums">
-              عالمی ٹاپ 10 برانڈز · مکمل تاریخ، ٹیکنیکل اسپیکس اور تازہ قیمتیں (1886 تا 2026)
-            </p>
-          </div>
-        </div>
-      </section>
+      <StudioPhotoBanner
+        kind="cars-suv"
+        titleUr="گاڑیاں اور موبائلز — عالمی انسائیکلوپیڈیا"
+        subtitleUr={`ٹاپ 10 کار کمپنیاں (${ALL_CARS_CATALOG.length} ماڈلز) · ٹاپ 10 موبائل کمپنیاں (${ALL_MOBILES_CATALOG.length} ماڈلز) — اے ٹو زی مع تصاویر`}
+      />
 
       <section aria-label="گاڑیاں اور موبائلز کے شعبہ جات" className="grid grid-cols-1 gap-2.5">
         <button
