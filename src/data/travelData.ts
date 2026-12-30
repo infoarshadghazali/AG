@@ -1,4 +1,5 @@
 import {EXTRA_PAKISTAN_TRAVEL_DESTINATIONS} from './travelDestinationsExtra';
+import {EXTRA_PAKISTAN_TRAVEL_DESTINATIONS_2} from './travelPakistanExtra2';
 
 export type PakistanTravelRegion =
   | 'سب'
@@ -1466,7 +1467,11 @@ const CONNECTIVITY_BY_REGION: Record<Exclude<PakistanTravelRegion, 'سب'>, stri
 const MERGED_RAW_DESTINATIONS: TravelDestination[] = (() => {
   const seen = new Set<string>();
   const out: TravelDestination[] = [];
-  for (const dest of [...RAW_TRAVEL_DESTINATIONS, ...EXTRA_PAKISTAN_TRAVEL_DESTINATIONS]) {
+  for (const dest of [
+    ...RAW_TRAVEL_DESTINATIONS,
+    ...EXTRA_PAKISTAN_TRAVEL_DESTINATIONS,
+    ...EXTRA_PAKISTAN_TRAVEL_DESTINATIONS_2,
+  ]) {
     const key = dest.nameUr.trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);

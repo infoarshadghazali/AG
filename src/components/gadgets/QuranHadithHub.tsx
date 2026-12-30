@@ -43,6 +43,7 @@ import {
   URDU_USED_QURANIC_ROOTS,
 } from '../../data/tajweedRootsData';
 import {
+  buildDetailedPrefixGuide,
   buildMorphologyPatternTable,
   MORPHOLOGY_AFFIX_RULES,
   stripArabicDiacritics,
@@ -78,7 +79,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
   const mainTab: MainTab = mode || internalTab;
 
   /* ---------------- Quran State ---------------- */
-  const [listMode, setListMode] = useState<QuranListMode>('surah');
+  const [listMode, setListMode] = useState<QuranListMode | null>(null);
   const [tajweedSubTab, setTajweedSubTab] = useState<TajweedSubTab>('rules');
   const [rootsSubTab, setRootsSubTab] = useState<RootsSubTab>('quranic');
   const [quranQuery, setQuranQuery] = useState('');
@@ -96,6 +97,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
   // Tajweed audio + Morphology guide state
   const [playingTajweedKey, setPlayingTajweedKey] = useState<string | null>(null);
   const [showMorphGuide, setShowMorphGuide] = useState(false);
+  const [expandedPrefixRootId, setExpandedPrefixRootId] = useState<string | null>(null);
   const [morphRoot, setMorphRoot] = useState<{rootAr: string; meaningUr: string}>({
     rootAr: 'ع ل م',
     meaningUr: 'جاننا، علم',
@@ -157,7 +159,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
   const canStepBackRef = useRef(false);
   const hasInternalBack = useMemo(() => {
     if (mainTab === 'quran') {
-      return Boolean(selectedSurahNum || selectedParaNum || listMode !== 'surah');
+      return Boolean(selectedSurahNum || selectedParaNum || listMode !== null);
     }
     return Boolean(selectedChapter || selectedBook);
   }, [mainTab, selectedSurahNum, selectedParaNum, listMode, selectedChapter, selectedBook]);
@@ -178,14 +180,18 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
           setTajweedSubTab('rules');
           return true;
         }
-        setListMode('surah');
+        setListMode(null);
+        setQuranQuery('');
         return true;
       }
-      if (listMode === 'para' || listMode === 'science' || listMode === 'lexicon') {
-        setListMode('surah');
+      if (selectedParaNum !== null && listMode === 'surah') {
+        setSelectedParaNum(null);
+        setListMode('para');
         return true;
       }
-      if (selectedParaNum !== null) {
+      if (listMode !== null) {
+        setListMode(null);
+        setQuranQuery('');
         setSelectedParaNum(null);
         return true;
       }
@@ -441,85 +447,88 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
       {mainTab === 'quran' && (
         <div className="space-y-3">
           {!activeSurahMeta ? (
+            listMode === null ? (
+              /* Vertical single-column landing list matching Home Page — clicking one hides all others */
+              <div className="grid grid-cols-1 gap-2.5">
+                {(
+                  [
+                    {
+                      id: 'surah' as const,
+                      title: 'سورتیں',
+                      subtitle: `${QURAN_SURAHS.length} سورتیں · لفظی و محاوراتی ترجمہ · 2 مفصل تفاسیر`,
+                    },
+                    {
+                      id: 'para' as const,
+                      title: 'پارے',
+                      subtitle: `${QURAN_PARAS.length} پارے · مکمل تلاوت کے ساتھ`,
+                    },
+                    {
+                      id: 'tajweed' as const,
+                      title: 'تجوید',
+                      subtitle: `${TAJWEED_RULES.length} قواعد (صرف مستند قاری ادائیگی) · ${QURANIC_ROOTS.length.toLocaleString('en-US')} مادے`,
+                    },
+                    {
+                      id: 'science' as const,
+                      title: 'قرآن و سائنس',
+                      subtitle: `${QURAN_SCIENCE_ARTICLES.length} تحقیقی مضامین و قرآنی دلائل`,
+                    },
+                    {
+                      id: 'lexicon' as const,
+                      title: 'لغات',
+                      subtitle: `${ARABIC_LEXICON_BOOKS.length} کلاسیکی کتب (لسان العرب، تاج العروس، القاموس، مقاییس، مفردات، المنجد)`,
+                    },
+                  ]
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setListMode(item.id);
+                      setQuranQuery('');
+                      if (item.id === 'surah') setSelectedParaNum(null);
+                    }}
+                    className="w-full min-h-[64px] px-4 py-3 rounded-2xl border border-[#DCE6E1] hover:border-[#1B5548]/60 bg-white hover:bg-[#F2F9F6] flex items-center justify-between gap-3 text-right transition-all shadow-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-base font-black text-[#123D33]">{item.title}</div>
+                      <div className="text-[11px] font-bold text-[#5E736B] mt-0.5 tabular-nums">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                    <BookOpen className="w-5 h-5 text-[#1B5548] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : (
             <>
-              {/* 5 Main Quran Tabs: سورتیں | پارے | تجوید | قرآن و سائنس | لغات */}
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+              {/* Active Quran Section Header (strict single-focus isolation — other 4 items hidden) */}
+              <div className="rounded-2xl bg-white border border-[#DCE6E1] p-3 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setListMode('surah');
+                    setListMode(null);
+                    setQuranQuery('');
                     setSelectedParaNum(null);
                   }}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-colors ${
-                    listMode === 'surah'
-                      ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-xs'
-                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F4F8F6]'
-                  }`}
+                  className="min-h-[34px] px-3 rounded-xl bg-[#EAF6F1] hover:bg-[#D7EEE5] text-[#123D33] text-xs font-black flex items-center gap-1"
                 >
-                  <div className="text-xs font-black">سورتیں</div>
-                  <div className={`text-[10px] font-bold tabular-nums ${listMode === 'surah' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-                    {QURAN_SURAHS.length} سورتیں
-                  </div>
+                  <ChevronRight className="w-4 h-4" />
+                  <span>قرآن کی فہرست</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setListMode('para')}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-colors ${
-                    listMode === 'para'
-                      ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-xs'
-                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F4F8F6]'
-                  }`}
-                >
-                  <div className="text-xs font-black">پارے</div>
-                  <div className={`text-[10px] font-bold tabular-nums ${listMode === 'para' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-                    {QURAN_PARAS.length} پارے
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setListMode('tajweed')}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-colors ${
-                    listMode === 'tajweed'
-                      ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-xs'
-                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F4F8F6]'
-                  }`}
-                >
-                  <div className="text-xs font-black">تجوید</div>
-                  <div className={`text-[10px] font-bold tabular-nums ${listMode === 'tajweed' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-                    {QURANIC_ROOTS.length.toLocaleString('en-US')} مادے
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setListMode('science')}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-colors ${
-                    listMode === 'science'
-                      ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-xs'
-                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F4F8F6]'
-                  }`}
-                >
-                  <div className="text-xs font-black">قرآن و سائنس</div>
-                  <div className={`text-[10px] font-bold tabular-nums ${listMode === 'science' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-                    {QURAN_SCIENCE_ARTICLES.length} مضامین
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setListMode('lexicon')}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-colors col-span-2 sm:col-span-1 ${
-                    listMode === 'lexicon'
-                      ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-xs'
-                      : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F4F8F6]'
-                  }`}
-                >
-                  <div className="text-xs font-black">لغات</div>
-                  <div className={`text-[10px] font-bold tabular-nums ${listMode === 'lexicon' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
-                    {ARABIC_LEXICON_BOOKS.length} کلاسیکی کتب
-                  </div>
-                </button>
+                <div className="text-sm font-black text-[#123D33]">
+                  {listMode === 'surah'
+                    ? 'سورتیں'
+                    : listMode === 'para'
+                      ? 'پارے'
+                      : listMode === 'tajweed'
+                        ? 'تجوید و مادے'
+                        : listMode === 'science'
+                          ? 'قرآن و سائنس'
+                          : 'لغاتِ عربیہ (6 کتب)'}
+                </div>
               </div>
 
-              {/* Search Bar STRICTLY BELOW those 5 tabs */}
+              {/* Search Bar */}
               <div className="relative">
                 <Search className="w-4 h-4 text-[#5E736B] absolute right-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -711,7 +720,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#52635D] tabular-nums">
                         <span>کل قواعد: {filteredTajweedRules.length}</span>
-                        <span>آن لائن: قاری مشاری العفاسی · آف لائن: عربی/اردو وائس</span>
+                        <span>صرف مستند قاری / عربی ادائیگی</span>
                       </div>
                       {filteredTajweedRules.map((rule) => {
                         const ruleAudioKey = `rule_${rule.id}`;
@@ -719,49 +728,42 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                         return (
                           <div
                             key={rule.id}
-                            className="rounded-2xl border border-[#DCE6E1] bg-white p-3.5 space-y-2 shadow-xs [content-visibility:auto] [contain-intrinsic-size:150px]"
+                            className="rounded-2xl border border-[#DCE6E1] bg-white p-3.5 space-y-2.5 shadow-xs [content-visibility:auto] [contain-intrinsic-size:150px]"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3F0] pb-1.5">
-                              <div className="text-sm font-black text-[#123D33]">{rule.titleUr}</div>
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    playTajweedRuleGuide(
-                                      ruleAudioKey,
-                                      rule.titleUr,
-                                      rule.summaryUr,
-                                      rule.examplesAr,
-                                      setPlayingTajweedKey,
-                                    )
-                                  }
-                                  className={`min-h-[28px] px-2.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 transition-colors border ${
-                                    isRulePlaying
-                                      ? 'bg-amber-400 border-amber-500 text-[#172824]'
-                                      : 'bg-[#1B5548] border-[#1B5548] text-white hover:bg-[#144439]'
-                                  }`}
-                                >
-                                  {isRulePlaying ? (
-                                    <>
-                                      <Square className="w-3 h-3" />
-                                      <span>روکیں</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Volume2 className="w-3 h-3" />
-                                      <span>سنیں</span>
-                                    </>
-                                  )}
-                                </button>
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-[#EAF6F1] text-[#1B5548]">
-                                  {rule.categoryUr}
-                                </span>
-                              </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3F0] pb-2">
+                              <div className="text-sm sm:text-base font-black text-[#123D33]">{rule.titleUr}</div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  playTajweedRuleGuide(
+                                    ruleAudioKey,
+                                    rule.id,
+                                    rule.examplesAr,
+                                    setPlayingTajweedKey,
+                                  )
+                                }
+                                className={`min-h-[30px] px-3 rounded-lg text-[11px] font-black inline-flex items-center gap-1 transition-colors border shrink-0 ${
+                                  isRulePlaying
+                                    ? 'bg-amber-400 border-amber-500 text-[#172824]'
+                                    : 'bg-[#1B5548] border-[#1B5548] text-white hover:bg-[#144439]'
+                                }`}
+                              >
+                                {isRulePlaying ? (
+                                  <>
+                                    <Square className="w-3 h-3" />
+                                    <span>روکیں</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                    <span>ادائیگی سنیں</span>
+                                  </>
+                                )}
+                              </button>
                             </div>
-                            <p className="text-xs font-bold text-[#1B5548]">{rule.summaryUr}</p>
-                            <p className="text-xs sm:text-sm text-[#1E332C] leading-7">{rule.detailsUr}</p>
+
                             {rule.examplesAr.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 pt-1">
+                              <div className="flex flex-wrap gap-1.5">
                                 {rule.examplesAr.map((ex, i) => {
                                   const exKey = `ex_${rule.id}_${i}`;
                                   const isExPlaying = playingTajweedKey === exKey;
@@ -772,11 +774,11 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                                       onClick={() =>
                                         playTajweedExample(exKey, ex, setPlayingTajweedKey)
                                       }
-                                      title="ادائیگی سننے کے لیے کلک کریں"
-                                      className={`px-2.5 py-1 rounded-lg border font-serif text-base font-bold inline-flex items-center gap-1.5 transition-colors ${
+                                      title="صرف عربی ادائیگی سنیں"
+                                      className={`px-3 py-1.5 rounded-xl border font-serif text-base sm:text-lg font-bold inline-flex items-center gap-1.5 transition-colors ${
                                         isExPlaying
                                           ? 'bg-amber-100 border-amber-400 text-[#0F2F28]'
-                                          : 'bg-[#F5FAF8] border-[#D4E3DC] text-[#0F2F28] hover:bg-[#E4F2EC]'
+                                          : 'bg-[#F5FAF8] border-[#CFE3DA] text-[#0F2F28] hover:bg-[#E4F2EC]'
                                       }`}
                                     >
                                       <span>{ex}</span>
@@ -790,8 +792,11 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                                 })}
                               </div>
                             )}
+
+                            <p className="text-xs font-bold text-[#1B5548] leading-6">{rule.summaryUr}</p>
+                            <p className="text-xs sm:text-sm text-[#1E332C] leading-7">{rule.detailsUr}</p>
                             <div className="text-[11px] font-semibold text-[#52635D] pt-1 border-t border-[#F0F5F2]">
-                              مشق: {rule.tipUr}
+                              آسان مشق: {rule.tipUr}
                             </div>
                           </div>
                         );
@@ -1016,6 +1021,47 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                               </div>
                             )}
 
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedPrefixRootId((prev) => (prev === root.id ? null : root.id))
+                              }
+                              className="w-full min-h-[34px] px-2.5 rounded-xl bg-[#F2FBF7] hover:bg-[#E2F4EC] border border-[#BFE2D2] text-[11px] font-black text-[#123D33] flex items-center justify-between gap-1.5"
+                            >
+                              <span>حروفِ زائدہ کی تفصیل (ا، ی، ن، ت، م، استـ، انـ لگنے سے معنی)</span>
+                              {expandedPrefixRootId === root.id ? (
+                                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                            </button>
+
+                            {expandedPrefixRootId === root.id && (
+                              <div className="space-y-1.5 pt-1">
+                                {buildDetailedPrefixGuide(root.rootAr, root.meaningUr).map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="rounded-xl bg-[#F7FCF9] border border-[#D4E8DF] p-2.5 space-y-1"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-1">
+                                      <span className="text-[10px] font-black text-[#1B5548]">
+                                        {item.affixLabelUr}
+                                      </span>
+                                      <span className="font-serif text-sm font-black text-[#0F2F28]">
+                                        {item.wordAr}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] font-extrabold text-[#123D33]">
+                                      مطلب: {item.meaningUr}
+                                    </div>
+                                    <p className="text-[10px] text-[#35554A] leading-5">
+                                      {item.explanationUr}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
                             <p className="text-[11px] text-[#52635D] leading-6 pt-1 border-t border-[#F0F5F2]">
                               {root.noteUr}
                             </p>
@@ -1141,6 +1187,7 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                 </div>
               )}
             </>
+            )
           ) : (
             <div className="space-y-3">
               {/* Focused Surah Reader Header */}
@@ -1293,33 +1340,43 @@ export const QuranHadithHub: React.FC<QuranHadithHubProps> = ({mode, onRegisterB
                           </div>
                         )}
 
-                        {/* Exactly 2 Tafsirs (Ibn Kathir & Tafsir-e-Kabir) — Single-open accordion */}
+                        {/* Exactly 2 Tafsirs (Ibn Kathir & Tafsir-e-Kabir) — Strict single-focus isolation */}
                         <div className="pt-2 border-t border-[#E6EEEA] space-y-2">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                            {ALL_TAFSIRS.map((t) => {
-                              const active = selectedTafsirId === t.id;
-                              return (
+                          {!selectedTafsirId ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {ALL_TAFSIRS.map((t) => (
                                 <button
                                   key={t.id}
                                   type="button"
                                   onClick={() => toggleAyahTafsir(a.numberInSurah, t.id)}
-                                  className={`px-3 py-2.5 rounded-xl border text-right transition-colors ${
-                                    active
-                                      ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                                      : 'bg-[#F4F8F6] hover:bg-[#E4EFEA] border-[#D3E1DA] text-[#173D34]'
-                                  }`}
+                                  className="px-3 py-2.5 rounded-xl border text-right transition-colors bg-[#F4F8F6] hover:bg-[#E4EFEA] border-[#D3E1DA] text-[#173D34]"
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="text-xs font-black">{t.bookUr}</span>
                                     <BookText className="w-3.5 h-3.5 shrink-0 opacity-80" />
                                   </div>
-                                  <div className={`text-[10px] font-bold mt-0.5 ${active ? 'text-[#CBEFE2]' : 'text-[#52635D]'}`}>
+                                  <div className="text-[10px] font-bold mt-0.5 text-[#52635D]">
                                     {t.scholarUr}
                                   </div>
                                 </button>
-                              );
-                            })}
-                          </div>
+                              ))}
+                            </div>
+                          ) : (
+                            selectedScholar && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-black text-[#1B5548]">
+                                  منتخب تفسیر: {selectedScholar.bookUr}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleAyahTafsir(a.numberInSurah, selectedScholar.id)}
+                                  className="min-h-[30px] px-2.5 rounded-lg bg-[#EAF6F1] hover:bg-[#D5ECE3] border border-[#BFE2D2] text-[11px] font-black text-[#123D33]"
+                                >
+                                  دونوں تفاسیر دیکھیں
+                                </button>
+                              </div>
+                            )
+                          )}
 
                           {tafsirContent && selectedScholar && (
                             <div className="rounded-xl bg-[#F2FBF7] border border-[#9CD5BE] p-3.5 space-y-2.5">

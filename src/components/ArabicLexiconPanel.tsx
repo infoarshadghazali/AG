@@ -65,10 +65,10 @@ export const ArabicLexiconPanel: React.FC<ArabicLexiconPanelProps> = ({
             <BookText className={`w-4 h-4 shrink-0 ${isDark ? 'text-amber-300' : 'text-[#0E5E4B]'}`} />
             <div>
               <h3 className="text-sm font-black leading-snug">
-                عربی کی 5 مستند کلاسیکی لغات (بغیر اعراب تلاش)
+                عربی کی {ARABIC_LEXICON_BOOKS.length} مستند کلاسیکی لغات (بشمول المنجد · بغیر اعراب تلاش)
               </h3>
               <p className={`text-[11px] font-bold mt-0.5 ${isDark ? 'text-emerald-200/85' : 'text-[#52635D]'}`}>
-                کل مادے / الفاظ: {ARABIC_LEXICON_ENTRIES.length.toLocaleString('en-US')} · 5 کتب · نتائج: {results.length.toLocaleString('en-US')}
+                کل مادے / الفاظ: {ARABIC_LEXICON_ENTRIES.length.toLocaleString('en-US')} · {ARABIC_LEXICON_BOOKS.length} کتب · نتائج: {results.length.toLocaleString('en-US')}
               </p>
             </div>
           </div>
@@ -88,7 +88,7 @@ export const ArabicLexiconPanel: React.FC<ArabicLexiconPanelProps> = ({
           ))}
         </div>
         <p className={`text-[10px] leading-relaxed mt-2 ${isDark ? 'text-emerald-200/75' : 'text-[#5F736B]'}`}>
-          نوٹ: یہ آف لائن ایپ میں پانچوں مستند لغات کے اصولی و تحقیقی خلاصے ہیں (عربی عبارت اور اس کے نیچے اردو ترجمہ)۔ کوئی بھی عربی لفظ بغیر زبر، زیر، پیش کے لکھ کر تلاش کریں — مثلاً: علم، العليم، رحم، مكتوب۔
+          نوٹ: اس آف لائن ایپ میں چھ مستند لغات (بشمول المنجد) کا تفصیلی عربی متن اور ہر ایک کے نیچے اس کا پورا اردو ترجمہ شامل کیا گیا ہے۔ کوئی بھی عربی لفظ بغیر زبر، زیر، پیش کے لکھ کر تلاش کریں — مثلاً: علم، العليم، رحم، مكتوب، صبر۔
         </p>
       </div>
 
@@ -223,7 +223,7 @@ export const ArabicLexiconPanel: React.FC<ArabicLexiconPanelProps> = ({
                         isDark ? 'text-emerald-200/80' : 'text-[#52635D]'
                       }`}
                     >
-                      5 کتب
+                      {ARABIC_LEXICON_BOOKS.length} کتب
                     </span>
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4" />

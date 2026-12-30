@@ -23,6 +23,7 @@ import {
   searchArabicLexicon,
 } from '../data/arabicLexiconData';
 import {
+  buildDetailedPrefixGuide,
   buildMorphologyPatternTable,
   explainQuranicWord,
   MORPHOLOGY_AFFIX_RULES,
@@ -36,7 +37,10 @@ import {
   TAJWEED_RULES,
   URDU_USED_QURANIC_ROOTS,
 } from '../data/tajweedRootsData';
+import {ASIAN_TRAVEL_DESTINATIONS} from '../data/travelAsiaData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
+import {ULOOM_SCIENCES} from '../data/uloomData';
+import {RULE_ARABIC_DRILL_MAP} from './tajweedAudio';
 import {
   calculateMirath,
   calculateZakat,
@@ -126,7 +130,7 @@ test('Recipes catalog supports 2,500+ recipes, Pakistani largest share, 12 inter
   assert.ok(pakCount > 800, `Expected Pakistani >800, got ${pakCount}`);
   assert.ok(searchRecipes('', 'indian', 'سب').length >= 150);
   assert.ok(searchRecipes('', 'international', 'سب').length >= 1500);
-  const coreCountries = ['بھارت', 'سعودی عرب', 'ترکی', 'ایران', 'افغانستان', 'چین', 'جاپان', 'کوریا', 'تھائی لینڈ', 'اٹلی', 'فرانس', 'میکسیکو'];
+  const coreCountries = ['بھارت', 'سعودی عرب', 'ترکی', 'ایران', 'افغانستان', 'چین', 'جاپان', 'کوریا', 'تھائی لینڈ', 'اٹلی', 'فرانس', 'میکسیکو', 'جرمنی', 'نیدرلینڈز', 'برطانیہ'];
   for (const c of coreCountries) {
     const cnt = RECIPES_CATALOG.filter((r) => r.countryUr === c).length;
     assert.ok(cnt >= 150, `Expected >=150 recipes for ${c}, got ${cnt}`);
@@ -278,17 +282,30 @@ test('Currency converter supports USD-PKR conversion and symmetry', () => {
   assert.equal(convertCurrencyAmount(2800, 'PKR', 'USD', rates), 10);
 });
 
-test('Travel A-to-Z has 500+ destinations with doubled rich multi-paragraph prose and utility guides', () => {
+test('Travel A-to-Z has 1,000+ Pakistan and 1,000+ strictly Asian-only international destinations', () => {
   assert.ok(
-    PAKISTAN_TRAVEL_DESTINATIONS.length >= 500,
-    `Expected >=500 destinations, got ${PAKISTAN_TRAVEL_DESTINATIONS.length}`,
+    PAKISTAN_TRAVEL_DESTINATIONS.length >= 1000,
+    `Expected >=1000 Pakistan destinations, got ${PAKISTAN_TRAVEL_DESTINATIONS.length}`,
   );
+  const seenPak = new Set<string>();
   for (const t of PAKISTAN_TRAVEL_DESTINATIONS) {
-    assert.ok(t.lat > 23 && t.lat < 38 && t.lon > 60 && t.lon < 78);
+    assert.ok(t.lat > 23 && t.lat < 38 && t.lon > 60 && t.lon < 78, `${t.id} coords out of range: ${t.lat}, ${t.lon}`);
     assert.ok(t.issuesAndTipsUr.length >= 1 && t.sightsUr.length >= 3);
     assert.ok(t.descriptionUr.length >= 800, `${t.id} descriptionUr too short (${t.descriptionUr.length})`);
     assert.ok(Boolean(t.historyAndCultureUr) && Boolean(t.accommodationAndFoodUr));
     assert.ok(Boolean(t.packingAndSeasonalUr) && Boolean(t.utilitiesAndConnectivityUr));
+    assert.ok(!seenPak.has(t.nameUr), `Duplicate Pakistan destination: ${t.nameUr}`);
+    seenPak.add(t.nameUr);
+  }
+
+  assert.ok(
+    ASIAN_TRAVEL_DESTINATIONS.length >= 1000,
+    `Expected >=1000 Asian-only destinations, got ${ASIAN_TRAVEL_DESTINATIONS.length}`,
+  );
+  const forbiddenNonAsian = ['اٹلی', 'فرانس', 'برطانیہ', 'جرمنی', 'نیدرلینڈز', 'اسپین', 'یونان', 'امریکہ', 'کینیڈا', 'برازیل', 'میکسیکو', 'مصر', 'مراکش', 'جنوبی افریقہ', 'آسٹریلیا', 'نیوزی لینڈ'];
+  for (const a of ASIAN_TRAVEL_DESTINATIONS) {
+    assert.ok(!forbiddenNonAsian.includes(a.countryUr), `Non-Asian country found in Asia tab: ${a.countryUr}`);
+    assert.ok(a.descriptionUr.length > 50 && a.sightsUr.length >= 3);
   }
 });
 
@@ -376,12 +393,13 @@ test('Quran morphology rules, Quran & Science articles, and 5-book Arabic lexico
     assert.ok(art.titleUr.length > 0 && art.arabicVerse.length > 0 && art.summaryUr.length > 20);
   }
 
-  assert.equal(ARABIC_LEXICON_BOOKS.length, 5);
+  assert.equal(ARABIC_LEXICON_BOOKS.length, 6);
+  assert.ok(ARABIC_LEXICON_BOOKS.some((b) => b.id === 'munjid' && b.titleUr.includes('المنجد')));
   assert.ok(ARABIC_LEXICON_ENTRIES.length >= 1750);
 
   const ilmHits = searchArabicLexicon('علم');
   assert.ok(ilmHits.length >= 1);
-  assert.equal(ilmHits[0].entries.length, 5);
+  assert.equal(ilmHits[0].entries.length, 6);
   for (const b of ilmHits[0].entries) {
     assert.ok(b.arabicText.length > 10 && b.urduTranslation.length > 10);
   }
@@ -418,3 +436,33 @@ test('Menu Planner switches cleanly between Pakistani and International (includi
   assert.ok(intlSearch.some((r) => r.cuisine === 'indian'), 'International search must include Indian dishes');
   assert.ok(intlSearch.some((r) => r.cuisine === 'international'));
 });
+
+test('Uloom 10 A-to-Z sciences, detailed root prefixes, Qari-only Tajweed drill map, and deepened Tafsir-e-Kabir', () => {
+  assert.equal(ULOOM_SCIENCES.length, 10);
+  for (const s of ULOOM_SCIENCES) {
+    assert.ok(s.titleUr.length > 0 && s.whatIsUr.length > 40 && s.whyUr.length > 20 && s.howUr.length > 40 && s.rulesUr.length >= 3 && s.keyTable.length >= 3);
+  }
+
+  const prefixes = buildDetailedPrefixGuide('ع ل م', 'جاننا، علم');
+  assert.ok(prefixes.length >= 8, `Expected >=8 prefix guides, got ${prefixes.length}`);
+  assert.ok(prefixes.every((p) => p.wordAr.length > 0 && p.meaningUr.length > 5 && p.explanationUr.length > 10));
+
+  assert.ok(Object.keys(RULE_ARABIC_DRILL_MAP).length >= 10);
+
+  const bashir = ALL_TAFSIRS.find((t) => t.id === 'bashir')!;
+  const a1 = buildScholarTafsirUr(bashir, QURAN_SURAHS[0], {
+    numberInSurah: 1,
+    arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+    literalUr: 'اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے',
+    idiomaticUr: 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے',
+  });
+  const a2 = buildScholarTafsirUr(bashir, QURAN_SURAHS[0], {
+    numberInSurah: 2,
+    arabic: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+    literalUr: 'سب تعریف اللہ کے لیے ہے جو تمام جہانوں کا رب ہے',
+    idiomaticUr: 'تمام تعریفیں اللہ ہی کے لیے ہیں جو سارے جہانوں کا پروردگار ہے',
+  });
+  assert.ok(a1.bookPassageUr.length >= 600, `Expected deepened Tafsir-e-Kabir >=600 chars, got ${a1.bookPassageUr.length}`);
+  assert.notEqual(a1.bookPassageUr, a2.bookPassageUr);
+});
+

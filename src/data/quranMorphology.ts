@@ -699,3 +699,76 @@ export function buildMorphologyPatternTable(
     {labelUr: 'اسمِ ظرف / آلہ', prefixUr: 'شروع میں «مَ / مِ»', patternAr: 'مَفْعَلٌ', sampleAr: `مَ${f}ْ${a}َ${l}ٌ`, meaningUr: `${base} کی جگہ، وقت یا ذریعہ`},
   ];
 }
+
+export interface DetailedPrefixItem {
+  affixLabelUr: string;
+  wordAr: string;
+  meaningUr: string;
+  explanationUr: string;
+}
+
+/**
+ * Produces an explicit, beginner-friendly explanation of how prefixes/suffixes
+ * (ا/أ، ي، ن، ت، م، استـ، انـ، ون/ین/ات/ۃ) change THIS specific root's word & meaning.
+ */
+export function buildDetailedPrefixGuide(
+  rootAr: string,
+  meaningUr: string,
+): DetailedPrefixItem[] {
+  const letters = rootAr.replace(/[\-\s]+/g, ' ').trim().split(' ').filter(Boolean);
+  const f = letters[0] || 'ف';
+  const a = letters[1] || 'ع';
+  const l = letters[2] || 'ل';
+  const base = meaningUr.split(/[،,]/)[0].trim();
+
+  return [
+    {
+      affixLabelUr: 'شروع میں الف / ہمزہ (أ / ا)',
+      wordAr: `أَ${f}ْ${a}َ${l}ُ / أَ${f}ْ${a}َ${l}َ`,
+      meaningUr: `میں ${base} کرتا ہوں — یا سب سے زیادہ ${base}`,
+      explanationUr: `اگر اس مادے (${rootAr}) سے پہلے «أ» لگے تو مضارع میں «میں» کا مطلب دیتا ہے، اسمِ تفضیل میں «سب سے زیادہ ${base}»، اور بابِ افعال (أَ${f}ْ${a}َ${l}َ) میں کسی دوسرے میں ${base} پیدا کرنے یا کروانے کا مفہوم بنتا ہے۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «ي» (یا)',
+      wordAr: `يَ${f}ْ${a}َ${l}ُ / يَ${f}ْ${a}َ${l}ُونَ`,
+      meaningUr: `وہ ${base} کرتا ہے / وہ سب ${base} کرتے ہیں`,
+      explanationUr: `مادے سے پہلے «يَ» لگانے سے کام حال یا مستقبل میں کسی غائب مذکر («وہ») کی طرف منسوب ہو جاتا ہے۔ آخر میں «ون» لگ جائے تو جمع «وہ سب» کا معنی بن جاتا ہے۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «ن» (نون)',
+      wordAr: `نَ${f}ْ${a}َ${l}ُ`,
+      meaningUr: `ہم ${base} کرتے ہیں یا کریں گے`,
+      explanationUr: `مادے سے پہلے «نَ» لگانے سے «ہم» کا مفہوم پیدا ہوتا ہے (جمع متکلم)؛ قرآن میں یہ دعا، عہد یا اللہ کی شان و عظمت کے بیان کے لیے بکثرت آتا ہے۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «ت» (تاء)',
+      wordAr: `تَ${f}ْ${a}َ${l}ُ / تَ${f}َ${a}ّ${a}َ${l}َ`,
+      meaningUr: `تم ${base} کرتے ہو — یا کوشش سے ${base} کرنا`,
+      explanationUr: `«تَ» سے مخاطب («تم / آپ») یا مؤنث غائب بنتا ہے، اور اگر بابِ تفعل (تَ${f}َ${a}ّ${a}َ${l}َ) ہو تو بتدریج، توجہ اور کوشش کے ساتھ ${base} اپنانے کا مفہوم ظاہر ہوتا ہے۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «م» (میم)',
+      wordAr: `مَ${f}ْ${a}ُو${l}ٌ / مُ${f}َ${a}ِّ${l}ٌ / مَ${f}ْ${a}َ${l}ٌ`,
+      meaningUr: `مفعول، فاعل یا ${base} کی جگہ / ذریعہ`,
+      explanationUr: `«مَ» یا «مُ» سے تین اہم اسم بنتے ہیں: (1) «مَ${f}ْ${a}ُو${l}ٌ» جس پر ${base} واقع ہو، (2) «مُ${f}َ${a}ِّ${l}ٌ» جو ${base} کرے یا کرائے، (3) «مَ${f}ْ${a}َ${l}ٌ» جو ${base} کی جگہ یا وقت بتائے۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «استـ»',
+      wordAr: `اِسْتَ${f}ْ${a}َ${l}َ / یَسْتَ${f}ْ${a}ِ${l}ُ`,
+      meaningUr: `${base} طلب کرنا یا مانگنا`,
+      explanationUr: `جب مادے سے پہلے «استـ» آ جائے تو معنی «خود ${base} مانگنا، چاہنا یا تلاش کرنا» ہو جاتا ہے (بابِ استفعال)۔`,
+    },
+    {
+      affixLabelUr: 'شروع میں «انـ»',
+      wordAr: `اِنْ${f}َ${a}َ${l}َ / اِنْ${f}ِ${a}َا${l}ٌ`,
+      meaningUr: `خود بخود ${base} ہو جانا / اثر لینا`,
+      explanationUr: `«انـ» لگانے سے فعل میں قبولِ اثر اور خود بخود واقع ہونے کی کیفیت (مطاوعت) پیدا ہو جاتی ہے۔`,
+    },
+    {
+      affixLabelUr: 'آخر میں «ون / ین / ات / ۃ»',
+      wordAr: `${f}َا${a}ِ${l}ُونَ / ${f}َ${a}َ${l}َاتٌ / ${f}َ${a}ْ${l}َةٌ`,
+      meaningUr: `جمع مذکر، جمع مؤنث یا اسمِ وحدت`,
+      explanationUr: `آخر میں «ون / ین» جمع مذکر (${base} والے)، «ات» جمع مؤنث اور «ۃ» واحد اسم یا کیفیت (${base} کی ایک صورت / مصدر) بناتی ہے۔`,
+    },
+  ];
+}

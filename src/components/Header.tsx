@@ -3,11 +3,13 @@ import {ArrowLeft, ArrowRight, Leaf} from 'lucide-react';
 
 export type AppMode =
   | 'home'
+  | 'weather'
   | 'deen'
   | 'food'
   | 'diagnose'
   | 'encyclopedia'
-  | 'travel';
+  | 'travel'
+  | 'uloom';
 
 interface HeaderProps {
   mode: AppMode;

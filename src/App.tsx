@@ -17,6 +17,9 @@ import {SavedCasesDrawer} from './components/SavedCasesDrawer';
 import {Step3Symptoms} from './components/Step3Symptoms';
 import {StepProgressBar} from './components/StepProgressBar';
 import {TravelHub} from './components/TravelHub';
+import {PageNavBar} from './components/PageNavBar';
+import {UloomHub} from './components/UloomHub';
+import {WeatherForecastPage} from './components/WeatherForecastPage';
 import {QuranAudioProvider} from './contexts/QuranAudioContext';
 import {ALL_DISEASES, getDiseaseById} from './data/diseases';
 import {Disease, PatientInfo, SavedCase, SubDisease} from './data/types';
@@ -861,15 +864,39 @@ export default function App() {
             onTestPrayerAlarm={() =>
               triggerCustomAlarm('نماز الارم ٹیسٹ', new Date().toTimeString().slice(0, 5))
             }
+            onOpenWeather={() => navigateTo('weather', diagStep)}
             onOpenDeen={() => navigateTo('deen', diagStep)}
             onOpenFood={() => navigateTo('food', diagStep)}
             onStartDiagnose={() => navigateTo('diagnose', 1)}
             onOpenEncyclopedia={() => navigateTo('encyclopedia', diagStep)}
             onOpenTravel={() => navigateTo('travel', diagStep)}
+            onOpenUloom={() => navigateTo('uloom', diagStep)}
             savedCasesCount={savedCases.length}
             onOpenSavedCases={() => setCasesOpen(true)}
           />
         )}
+
+        <PageNavBar
+          canGoBack={canGoBack}
+          canGoForward={canGoForward}
+          onGoBack={handleGoBack}
+          onGoForward={handleGoForward}
+        />
+
+        {mode === 'weather' && (
+          <WeatherForecastPage
+            cityId={cityId}
+            areaName={areaName}
+            coordsOverride={coordsOverride}
+            sunriseText={sunTimes.sunrise}
+            sunsetText={sunTimes.sunset}
+            onCityChange={handleCityChange}
+            onAreaChange={handleAreaChange}
+            onDetectLocation={handleDetectLocation}
+          />
+        )}
+
+        {mode === 'uloom' && <UloomHub onRegisterBack={registerSubBack} />}
 
         {mode === 'encyclopedia' && (
           <EncyclopediaPage

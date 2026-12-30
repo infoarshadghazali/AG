@@ -2,16 +2,20 @@ import React from 'react';
 import {
   BookOpen,
   ChefHat,
+  CloudSun,
   Compass,
   FolderHeart,
   MoonStar,
+  Sparkles,
   Stethoscope,
 } from 'lucide-react';
 import {ENCYCLOPEDIA_STATS} from '../data/encyclopediaData';
 import {SIHAH_SITTA_BOOKS} from '../data/hadithData';
 import {QURAN_SURAHS} from '../data/quranData';
 import {RECIPES_CATALOG} from '../data/recipesCatalog';
+import {ASIAN_TRAVEL_DESTINATIONS} from '../data/travelAsiaData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
+import {ULOOM_SCIENCES} from '../data/uloomData';
 import {CustomAlarm} from './gadgets/UtilityToolsGadgets';
 import {HomeDashboardWidgets, PrayerAlarmKey} from './HomeDashboardWidgets';
 
@@ -39,11 +43,13 @@ interface Page1WelcomeProps {
   prayerAlarms: Record<PrayerAlarmKey, boolean>;
   onTogglePrayerAlarm: (key: PrayerAlarmKey) => void;
   onTestPrayerAlarm: () => void;
+  onOpenWeather: () => void;
   onOpenDeen: () => void;
   onOpenFood: () => void;
   onStartDiagnose: () => void;
   onOpenEncyclopedia: () => void;
   onOpenTravel: () => void;
+  onOpenUloom: () => void;
   savedCasesCount?: number;
   onOpenSavedCases?: () => void;
 }
@@ -72,11 +78,13 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
   prayerAlarms,
   onTogglePrayerAlarm,
   onTestPrayerAlarm,
+  onOpenWeather,
   onOpenDeen,
   onOpenFood,
   onStartDiagnose,
   onOpenEncyclopedia,
   onOpenTravel,
+  onOpenUloom,
   savedCasesCount = 0,
   onOpenSavedCases,
 }) => {
@@ -89,20 +97,22 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     ENCYCLOPEDIA_STATS.foodCount +
     ENCYCLOPEDIA_STATS.lexiconCount;
 
+  // Exact vertical order requested by the user:
+  // 1. موسم | 2. خوراک و پکوان | 3. صحت و علاج | 4. انسائیکلوپیڈیا | 5. ٹریول اینڈ ٹور | 6. علوم | 7. دینِ اسلام
   const sections = [
     {
-      id: 'deen',
-      title: 'دینِ اسلام',
-      subtitle: `${QURAN_SURAHS.length} سورتیں · ${SIHAH_SITTA_BOOKS.length} کتبِ حدیث · تجوید · قرآن و سائنس · لغات`,
-      icon: MoonStar,
-      iconBg: 'bg-[#EAF6F1] text-[#1B5548]',
+      id: 'weather',
+      title: 'موسم',
+      subtitle: 'مکمل موسمی پیرامیٹرز · اگلے 24 گھنٹے اور 7 دن کا احوال · AQI',
+      icon: CloudSun,
+      iconBg: 'bg-[#E0F2FE] text-[#0369A1]',
       primary: false,
-      onClick: onOpenDeen,
+      onClick: onOpenWeather,
     },
     {
       id: 'food',
       title: 'خوراک و پکوان',
-      subtitle: `${RECIPES_CATALOG.length.toLocaleString()} تراکیب · پاکستانی و انٹرنیشنل`,
+      subtitle: `${RECIPES_CATALOG.length.toLocaleString()} تراکیب · پاکستانی و عالمی (جرمنی، یوکے، نیدرلینڈز سمیت)`,
       icon: ChefHat,
       iconBg: 'bg-[#FEF3C7] text-[#B45309]',
       primary: false,
@@ -120,7 +130,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'encyclopedia',
       title: 'انسائیکلوپیڈیا',
-      subtitle: `${totalEncyclopedia.toLocaleString()} اندراجات · 7 شعبے`,
+      subtitle: `${totalEncyclopedia.toLocaleString()} اندراجات · 7 شعبے (6 عربی لغات سمیت)`,
       icon: BookOpen,
       iconBg: 'bg-[#ECFDF5] text-[#047857]',
       primary: false,
@@ -129,11 +139,29 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'travel',
       title: 'ٹریول اینڈ ٹور',
-      subtitle: `${PAKISTAN_TRAVEL_DESTINATIONS.length} سیاحتی مقامات`,
+      subtitle: `${PAKISTAN_TRAVEL_DESTINATIONS.length.toLocaleString()} پاکستانی اور ${ASIAN_TRAVEL_DESTINATIONS.length.toLocaleString()} ایشیائی مقامات`,
       icon: Compass,
       iconBg: 'bg-[#ECFDF5] text-[#0F766E]',
       primary: false,
       onClick: onOpenTravel,
+    },
+    {
+      id: 'uloom',
+      title: 'علوم',
+      subtitle: `${ULOOM_SCIENCES.length} علوم · علم الاعداد، تل شناسی، پامسٹری اور مزید (اے ٹو زی)`,
+      icon: Sparkles,
+      iconBg: 'bg-[#F3E8FF] text-[#6B21A8]',
+      primary: false,
+      onClick: onOpenUloom,
+    },
+    {
+      id: 'deen',
+      title: 'دینِ اسلام',
+      subtitle: `${QURAN_SURAHS.length} سورتیں · ${SIHAH_SITTA_BOOKS.length} کتبِ حدیث · تجوید · قرآن و سائنس · 6 لغات`,
+      icon: MoonStar,
+      iconBg: 'bg-[#EAF6F1] text-[#1B5548]',
+      primary: false,
+      onClick: onOpenDeen,
     },
   ];
 
@@ -165,7 +193,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
         onTestPrayerAlarm={onTestPrayerAlarm}
       />
 
-      <section aria-label="مرکزی شعبہ جات" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <section aria-label="مرکزی شعبہ جات" className="grid grid-cols-1 gap-2.5">
         {sections.map((sec) => {
           const Icon = sec.icon;
           return (

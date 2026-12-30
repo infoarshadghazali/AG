@@ -56,7 +56,7 @@ const DEEN_TABS: Array<{
   {
     id: 'quran',
     labelUr: 'القرآن الکریم',
-    countUr: `${QURAN_SURAHS.length} سورتیں · ${QURAN_PARAS.length} پارے · ${TAJWEED_RULES.length} تجوید · ${QURANIC_ROOTS.length.toLocaleString()} مادے · قرآن و سائنس · 5 لغات`,
+    countUr: `${QURAN_SURAHS.length} سورتیں · ${QURAN_PARAS.length} پارے · ${TAJWEED_RULES.length} تجوید · ${QURANIC_ROOTS.length.toLocaleString()} مادے · قرآن و سائنس · 6 لغات`,
     icon: BookOpen,
   },
   {
@@ -308,7 +308,7 @@ export const DeenHub: React.FC<DeenHubProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 gap-2.5">
         {DEEN_TABS.map((t) => {
           const Icon = t.icon;
           return (

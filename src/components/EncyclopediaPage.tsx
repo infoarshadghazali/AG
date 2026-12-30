@@ -691,7 +691,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           >
             <div className="text-xs font-extrabold flex items-center justify-center gap-1">
               <BookText className="w-3.5 h-3.5 shrink-0" />
-              <span>لغاتِ عربیہ (5 مستند کتب)</span>
+              <span>لغاتِ عربیہ (6 مستند کتب · بشمول المنجد)</span>
             </div>
             <div className={`text-[10px] font-bold tabular-nums ${tab === 'lexicon' ? 'text-[#DDD6FE]' : 'text-[#5E736B]'}`}>
               {ENCYCLOPEDIA_STATS.lexiconCount.toLocaleString()} مادے

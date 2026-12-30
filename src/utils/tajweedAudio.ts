@@ -1,12 +1,12 @@
 /**
- * Tajweed Pronunciation & Articulation Audio Engine
+ * Tajweed Pronunciation & Articulation Audio Engine (Qari-Only / Arabic-Only)
  *
  * Strategy:
- * 1. If a Quranic ayah example maps to a real Surah:Ayah recording (Mishary Alafasy via EveryAyah CDN),
- *    play authentic Qari MP3 recitation when online.
- * 2. Fallback / word-level articulation: use the browser's Arabic SpeechSynthesis voice (`ar-SA` / `ar`)
- *    at a clear, slow instructional rate (0.78x) so pronunciation works completely offline too.
- * 3. Optional Urdu explanation playback (`ur-PK` / `ur`) for the rule summary & articulation tip.
+ * 1. Always prioritize authentic Qari MP3 recitation (Mishary Rashid Alafasy via EveryAyah CDN)
+ *    when online and mapped to a real Surah:Ayah recording.
+ * 2. For standalone letter sets or offline playback, articulate ONLY the target Arabic letters/examples
+ *    via `ar-SA` speech synthesis at a slow, clear rate (0.72x).
+ * 3. Never reads Urdu explanation paragraphs aloud — strictly authentic recitation/pronunciation only.
  */
 
 export interface AyahAudioRef {
@@ -61,6 +61,21 @@ const AYAH_AUDIO_MAP: Record<string, AyahAudioRef> = {
   'أَلَمْ نَخْلُقكُّم': {surah: 77, ayah: 20},
 };
 
+// Direct Arabic articulation cues for rule-level letter drills (never Urdu prose!)
+export const RULE_ARABIC_DRILL_MAP: Record<string, string> = {
+  tw_3: 'ءَ هَ عَ حَ غَ خَ',
+  tw_4: 'قَالَ يَقُولُ قِيلَ',
+  tw_5: 'قَ كَ جَ شَ يَ ضَ',
+  tw_6: 'طَ دَ تَ صَ زَ سَ ظَ ذَ ثَ',
+  tw_7: 'فَ بَ مَ وَ إِنَّ ثُمَّ',
+  tw_8: 'مِنْ خَوْفٍ عَلِيمٌ حَكِيمٌ سَمِيعٌ عَلِيمٌ',
+  tw_9: 'مَن يَعْمَلْ مِن مَّاءٍ خَيْرًا يَرَهُ',
+  tw_10: 'مِن رَّبِّهِمْ هُدًى لِّلْمُتَّقِينَ',
+  tw_11: 'مِن بَعْدِ سَمِيعٌ بَصِيرٌ',
+  tw_12: 'مِن تَحْتِهَا كُنتُمْ أَنفُسَهُمْ مِن قَبْلُ',
+  tw_13: 'تَرْمِيهِم بِحِجَارَةٍ',
+};
+
 function pad3(n: number): string {
   return String(Math.max(1, n)).padStart(3, '0');
 }
@@ -73,15 +88,14 @@ export function getEveryAyahMp3Url(ref: AyahAudioRef): string {
 let activeAudioEl: HTMLAudioElement | null = null;
 let currentPlayingKey: string | null = null;
 
-function pickBestVoice(langPrefix: string): SpeechSynthesisVoice | undefined {
+function pickBestArabicVoice(): SpeechSynthesisVoice | undefined {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
   const voices = window.speechSynthesis.getVoices();
-  const exact = voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix.toLowerCase()));
-  if (exact) return exact;
-  if (langPrefix === 'ur') {
-    return voices.find((v) => v.lang.toLowerCase().startsWith('hi') || v.lang.toLowerCase().startsWith('ar'));
-  }
-  return voices.find((v) => v.lang.toLowerCase().startsWith('ar'));
+  return (
+    voices.find((v) => v.lang.toLowerCase() === 'ar-sa') ||
+    voices.find((v) => v.lang.toLowerCase().startsWith('ar-')) ||
+    voices.find((v) => v.lang.toLowerCase() === 'ar')
+  );
 }
 
 export function stopTajweedAudio(): void {
@@ -104,19 +118,18 @@ export function stopTajweedAudio(): void {
   currentPlayingKey = null;
 }
 
-export function speakArabicOrUrdu(
+export function speakArabicOnly(
   text: string,
-  lang: 'ar-SA' | 'ur-PK',
-  rate: number,
+  rate = 0.74,
   onDone?: () => void,
 ): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
+    utter.lang = 'ar-SA';
     utter.rate = rate;
-    const voice = pickBestVoice(lang.slice(0, 2));
+    const voice = pickBestArabicVoice();
     if (voice) utter.voice = voice;
     utter.onend = () => onDone?.();
     utter.onerror = () => onDone?.();
@@ -132,7 +145,6 @@ export function playTajweedExample(
   arabicText: string,
   onStateChange: (playingKey: string | null) => void,
 ): void {
-  // Toggle off if already playing same key
   if (currentPlayingKey === key) {
     stopTajweedAudio();
     onStateChange(null);
@@ -154,9 +166,8 @@ export function playTajweedExample(
       }
     };
     audio.onerror = () => {
-      // Fallback seamlessly to offline Arabic SpeechSynthesis articulation
       activeAudioEl = null;
-      const started = speakArabicOrUrdu(arabicText, 'ar-SA', 0.78, () => {
+      const started = speakArabicOnly(arabicText, 0.74, () => {
         if (currentPlayingKey === key) {
           currentPlayingKey = null;
           onStateChange(null);
@@ -173,8 +184,8 @@ export function playTajweedExample(
     return;
   }
 
-  // Offline / short word articulation via SpeechSynthesis
-  const started = speakArabicOrUrdu(arabicText, 'ar-SA', 0.78, () => {
+  // Arabic-only fallback pronunciation
+  const started = speakArabicOnly(arabicText, 0.74, () => {
     if (currentPlayingKey === key) {
       currentPlayingKey = null;
       onStateChange(null);
@@ -186,10 +197,13 @@ export function playTajweedExample(
   }
 }
 
+/**
+ * Plays ONLY the authentic Qari recitation of the rule's Arabic example(s)
+ * (or Arabic-only letter drill when offline / unmapped). Zero Urdu TTS speech.
+ */
 export function playTajweedRuleGuide(
   key: string,
-  titleUr: string,
-  summaryUr: string,
+  ruleId: string,
   examplesAr: string[],
   onStateChange: (playingKey: string | null) => void,
 ): void {
@@ -203,45 +217,45 @@ export function playTajweedRuleGuide(
   currentPlayingKey = key;
   onStateChange(key);
 
-  const exampleText = examplesAr.slice(0, 2).join(' ، ');
+  const drillText = RULE_ARABIC_DRILL_MAP[ruleId] || examplesAr.slice(0, 2).join(' ، ');
   const firstRef = examplesAr.map((e) => AYAH_AUDIO_MAP[e.trim()]).find(Boolean);
 
-  // Play Urdu rule explanation briefly, then articulate the Arabic example (MP3 online or TTS offline)
-  const speakExampleNext = () => {
-    if (currentPlayingKey !== key) return;
-    if (firstRef && typeof navigator !== 'undefined' && navigator.onLine !== false) {
-      const audio = new Audio(getEveryAyahMp3Url(firstRef));
-      activeAudioEl = audio;
-      audio.onended = () => {
-        if (currentPlayingKey === key) {
-          currentPlayingKey = null;
-          onStateChange(null);
-        }
-      };
-      audio.onerror = () => {
-        activeAudioEl = null;
-        speakArabicOrUrdu(exampleText || titleUr, 'ar-SA', 0.76, () => {
-          if (currentPlayingKey === key) {
-            currentPlayingKey = null;
-            onStateChange(null);
-          }
-        });
-      };
-      audio.play().catch(() => {
-        audio.onerror?.(new Event('error'));
-      });
-    } else {
-      speakArabicOrUrdu(exampleText || titleUr, 'ar-SA', 0.76, () => {
+  if (firstRef && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+    const audio = new Audio(getEveryAyahMp3Url(firstRef));
+    activeAudioEl = audio;
+    audio.onended = () => {
+      if (currentPlayingKey === key) {
+        currentPlayingKey = null;
+        onStateChange(null);
+      }
+    };
+    audio.onerror = () => {
+      activeAudioEl = null;
+      const started = speakArabicOnly(drillText, 0.72, () => {
         if (currentPlayingKey === key) {
           currentPlayingKey = null;
           onStateChange(null);
         }
       });
-    }
-  };
+      if (!started && currentPlayingKey === key) {
+        currentPlayingKey = null;
+        onStateChange(null);
+      }
+    };
+    audio.play().catch(() => {
+      audio.onerror?.(new Event('error'));
+    });
+    return;
+  }
 
-  const started = speakArabicOrUrdu(`${titleUr}۔ ${summaryUr}`, 'ur-PK', 0.92, speakExampleNext);
-  if (!started) {
-    speakExampleNext();
+  const started = speakArabicOnly(drillText, 0.72, () => {
+    if (currentPlayingKey === key) {
+      currentPlayingKey = null;
+      onStateChange(null);
+    }
+  });
+  if (!started && currentPlayingKey === key) {
+    currentPlayingKey = null;
+    onStateChange(null);
   }
 }
