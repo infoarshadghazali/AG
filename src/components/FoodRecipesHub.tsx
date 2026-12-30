@@ -29,13 +29,16 @@ import {
   WORLD_COUNTRIES_UR,
 } from '../data/recipesCatalog';
 import {FoodCaloriesGadget} from './gadgets/FoodCaloriesGadget';
+import {LoadMoreBar} from './LoadMoreBar';
 
 type FoodTab = 'today' | 'recipes' | 'planner' | 'calories';
 
-const PLAN_STORAGE_KEY_7 = 'ag_food_menu_plan_7_v2';
-const PLAN_STORAGE_KEY_30 = 'ag_food_menu_plan_30_v2';
+const PLAN_STORAGE_KEY_7 = 'ag_food_menu_plan_7_v3';
+const PLAN_STORAGE_KEY_30 = 'ag_food_menu_plan_30_v3';
 
 const recipeById = new Map<string, RecipeItem>(RECIPES_CATALOG.map((r) => [r.id, r]));
+const PAKISTANI_COUNT = RECIPES_CATALOG.filter((r) => r.cuisine === 'pakistani').length;
+const INTERNATIONAL_COUNT = RECIPES_CATALOG.length - PAKISTANI_COUNT;
 
 function readStoredPlan(key: string): PlannedDayMenu[] | null {
   try {
@@ -54,7 +57,7 @@ const RecipeCard: React.FC<{
   onToggle: () => void;
   badge?: string;
 }> = ({recipe, expanded, onToggle, badge}) => (
-  <div className="rounded-2xl border border-[#DCE6E1] bg-white overflow-hidden shadow-xs">
+  <div className="rounded-2xl border border-[#DCE6E1] bg-white overflow-hidden shadow-xs [content-visibility:auto] [contain-intrinsic-size:108px]">
     <button
       type="button"
       onClick={onToggle}
@@ -169,12 +172,11 @@ const RecipeCard: React.FC<{
 
 export const FoodRecipesHub: React.FC = () => {
   const [tab, setTab] = useState<FoodTab>('today');
-  const [cuisine, setCuisine] = useState<RecipeCuisine | 'all'>('all');
-  const [countryUr, setCountryUr] = useState<string>('تمام ممالک');
+  const [cuisine, setCuisine] = useState<RecipeCuisine>('pakistani');
+  const [countryUr, setCountryUr] = useState<string>('پاکستان');
   const [category, setCategory] = useState<RecipeCategory | 'سب'>('سب');
   const [subCategory, setSubCategory] = useState<string>('سب');
   const [query, setQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(40);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
@@ -182,10 +184,10 @@ export const FoodRecipesHub: React.FC = () => {
   const [planMode, setPlanMode] = useState<7 | 30>(7);
   const [selectionMode, setSelectionMode] = useState<'auto' | 'manual'>('auto');
   const [plan7, setPlan7] = useState<PlannedDayMenu[]>(
-    () => readStoredPlan(PLAN_STORAGE_KEY_7) || generateAutoMenuPlan(7, 'all'),
+    () => readStoredPlan(PLAN_STORAGE_KEY_7) || generateAutoMenuPlan(7, 'pakistani'),
   );
   const [plan30, setPlan30] = useState<PlannedDayMenu[]>(
-    () => readStoredPlan(PLAN_STORAGE_KEY_30) || generateAutoMenuPlan(30, 'all'),
+    () => readStoredPlan(PLAN_STORAGE_KEY_30) || generateAutoMenuPlan(30, 'pakistani'),
   );
 
   // Manual Picker Modal State
@@ -195,6 +197,16 @@ export const FoodRecipesHub: React.FC = () => {
     dayLabel: string;
   } | null>(null);
   const [manualQuery, setManualQuery] = useState('');
+  const [recipesVisible, setRecipesVisible] = useState(50);
+  const [manualVisible, setManualVisible] = useState(50);
+
+  useEffect(() => {
+    setRecipesVisible(50);
+  }, [cuisine, countryUr, category, subCategory, query]);
+
+  useEffect(() => {
+    setManualVisible(50);
+  }, [manualTarget, manualQuery, cuisine, countryUr]);
 
   useEffect(() => {
     try {
@@ -212,6 +224,16 @@ export const FoodRecipesHub: React.FC = () => {
     }
   }, [plan30]);
 
+  const handleSelectCuisineGroup = (next: 'pakistani' | 'international') => {
+    setCuisine(next);
+    setCountryUr(next === 'pakistani' ? 'پاکستان' : 'تمام ممالک');
+    setCategory('سب');
+    setSubCategory('سب');
+    // Immediately update both weekly and monthly plans so Menu Planner reflects the click right away
+    setPlan7(generateAutoMenuPlan(7, next));
+    setPlan30(generateAutoMenuPlan(30, next));
+  };
+
   const todaySuggestion = useMemo(
     () => getTodaySuggestion(new Date(), cuisine, shuffleSeed),
     [cuisine, shuffleSeed],
@@ -228,7 +250,7 @@ export const FoodRecipesHub: React.FC = () => {
   const manualPickerOptions = useMemo(() => {
     const catFilter: RecipeCategory | 'سب' =
       manualTarget?.meal === 'drinkId' ? 'مشروبات' : 'سب';
-    return searchRecipes(manualQuery, cuisine, catFilter, 'سب', countryUr).slice(0, 50);
+    return searchRecipes(manualQuery, cuisine, catFilter, 'سب', countryUr);
   }, [manualQuery, cuisine, manualTarget, countryUr]);
 
   const activePlan = planMode === 7 ? plan7 : plan30;
@@ -241,11 +263,13 @@ export const FoodRecipesHub: React.FC = () => {
   };
 
   const swapMeal = (dayIndex: number, meal: 'lunchId' | 'dinnerId' | 'drinkId') => {
+    const matchesCuisine = (r: RecipeItem) =>
+      cuisine === 'pakistani' ? r.cuisine === 'pakistani' : r.cuisine !== 'pakistani';
     const pool = RECIPES_CATALOG.filter((r) => {
-      if (meal === 'drinkId') return r.category === 'مشروبات' && (cuisine === 'all' || r.cuisine === cuisine);
-      return (
-        ['سالن و کڑاہی', 'چاول و بریانی', 'بار بی کیو و گوشت', 'دالیں و سبزیاں'].includes(r.category) &&
-        (cuisine === 'all' || r.cuisine === cuisine)
+      if (!matchesCuisine(r)) return false;
+      if (meal === 'drinkId') return r.category === 'مشروبات';
+      return ['سالن و کڑاہی', 'چاول و بریانی', 'بار بی کیو و گوشت', 'دالیں و سبزیاں'].includes(
+        r.category,
       );
     });
     const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -270,13 +294,18 @@ export const FoodRecipesHub: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-3.5 text-right">
-      {/* Clean Header Banner (zero subtitles/counts) */}
-      <div className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-4 sm:p-5 shadow-md flex items-center gap-2">
-        <ChefHat className="w-5 h-5 text-[#FDE047]" />
-        <h2 className="text-lg sm:text-xl font-black">خوراک و پکوان</h2>
+      {/* Header Banner with compact total count */}
+      <div className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-4 sm:p-5 shadow-md">
+        <div className="flex items-center gap-2">
+          <ChefHat className="w-5 h-5 text-[#FDE047]" />
+          <h2 className="text-lg sm:text-xl font-black">خوراک و پکوان</h2>
+        </div>
+        <div className="text-[11px] font-bold text-[#CBEFE2] mt-1 tabular-nums">
+          کل {RECIPES_CATALOG.length.toLocaleString()} تراکیب · پاکستانی {PAKISTANI_COUNT.toLocaleString()} · انٹرنیشنل {INTERNATIONAL_COUNT.toLocaleString()}
+        </div>
       </div>
 
-      {/* 4 Clean Sub Tabs (zero counts) */}
+      {/* 4 Clean Sub Tabs */}
       <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white border border-[#DCE6E1] shadow-xs">
         {(
           [
@@ -304,26 +333,37 @@ export const FoodRecipesHub: React.FC = () => {
         })}
       </div>
 
-      {/* Cuisine Filter Bar (shown on Today & Planner tabs only) */}
+      {/* Strictly 2 Cuisines Everywhere (Today & Planner tabs): پاکستانی | انٹرنیشنل (بھارتی سمیت) */}
       {tab !== 'calories' && tab !== 'recipes' && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'pakistani', 'indian', 'international'] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => {
-                setCuisine(c);
-                setVisibleCount(40);
-              }}
-              className={`min-h-[32px] px-3 rounded-full border text-xs font-bold ${
-                cuisine === c
-                  ? 'bg-[#1B5548] border-[#1B5548] text-white'
-                  : 'bg-white border-[#DCE6E1] text-[#2C473E]'
-              }`}
-            >
-              {CUISINE_LABELS_UR[c]}
-            </button>
-          ))}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => handleSelectCuisineGroup('pakistani')}
+            className={`min-h-[44px] rounded-2xl border text-center transition-all ${
+              cuisine === 'pakistani'
+                ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-sm'
+                : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
+            }`}
+          >
+            <div className="text-sm font-black">پاکستانی</div>
+            <div className={`text-[10px] font-bold tabular-nums ${cuisine === 'pakistani' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+              {PAKISTANI_COUNT.toLocaleString()} تراکیب
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectCuisineGroup('international')}
+            className={`min-h-[44px] rounded-2xl border text-center transition-all ${
+              cuisine !== 'pakistani'
+                ? 'bg-[#123D33] border-[#123D33] text-white shadow-sm'
+                : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
+            }`}
+          >
+            <div className="text-sm font-black">انٹرنیشنل</div>
+            <div className={`text-[10px] font-bold tabular-nums ${cuisine !== 'pakistani' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+              {INTERNATIONAL_COUNT.toLocaleString()} تراکیب (انڈین سمیت)
+            </div>
+          </button>
         </div>
       )}
 
@@ -394,37 +434,31 @@ export const FoodRecipesHub: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                setCuisine('pakistani');
-                setCountryUr('پاکستان');
-                setCategory('سب');
-                setSubCategory('سب');
-                setVisibleCount(40);
-              }}
-              className={`min-h-[48px] rounded-2xl border text-sm font-black transition-all ${
+              onClick={() => handleSelectCuisineGroup('pakistani')}
+              className={`min-h-[50px] rounded-2xl border text-center transition-all ${
                 cuisine === 'pakistani'
                   ? 'bg-[#1B5548] border-[#1B5548] text-white shadow-sm'
                   : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
               }`}
             >
-              پاکستانی
+              <div className="text-sm font-black">پاکستانی</div>
+              <div className={`text-[10px] font-bold tabular-nums ${cuisine === 'pakistani' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+                {PAKISTANI_COUNT.toLocaleString()} تراکیب
+              </div>
             </button>
             <button
               type="button"
-              onClick={() => {
-                setCuisine('all');
-                setCountryUr(countryUr === 'پاکستان' ? 'تمام ممالک' : countryUr);
-                setCategory('سب');
-                setSubCategory('سب');
-                setVisibleCount(40);
-              }}
-              className={`min-h-[48px] rounded-2xl border text-sm font-black transition-all ${
+              onClick={() => handleSelectCuisineGroup('international')}
+              className={`min-h-[50px] rounded-2xl border text-center transition-all ${
                 cuisine !== 'pakistani'
                   ? 'bg-[#123D33] border-[#123D33] text-white shadow-sm'
                   : 'bg-white border-[#DCE6E1] text-[#123D33] hover:bg-[#F3F8F6]'
               }`}
             >
-              انٹرنیشنل
+              <div className="text-sm font-black">انٹرنیشنل</div>
+              <div className={`text-[10px] font-bold tabular-nums ${cuisine !== 'pakistani' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+                {INTERNATIONAL_COUNT.toLocaleString()} تراکیب (انڈین سمیت)
+              </div>
             </button>
           </div>
 
@@ -434,10 +468,7 @@ export const FoodRecipesHub: React.FC = () => {
             <input
               type="text"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setVisibleCount(40);
-              }}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="ڈش یا جزو تلاش کریں..."
               className="w-full min-h-[42px] pr-9 pl-3 rounded-2xl border border-[#CBD9D2] bg-white text-xs sm:text-sm text-[#172824] outline-none focus:border-[#1B5548]"
             />
@@ -454,7 +485,6 @@ export const FoodRecipesHub: React.FC = () => {
                     onClick={() => {
                       setCategory(cat);
                       setSubCategory('سب');
-                      setVisibleCount(40);
                     }}
                     className={`min-h-[34px] px-3.5 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap border ${
                       category === cat
@@ -473,10 +503,7 @@ export const FoodRecipesHub: React.FC = () => {
                     <button
                       key={sub}
                       type="button"
-                      onClick={() => {
-                        setSubCategory(sub);
-                        setVisibleCount(40);
-                      }}
+                      onClick={() => setSubCategory(sub)}
                       className={`min-h-[30px] px-3 rounded-lg text-[11px] font-bold border ${
                         subCategory === sub
                           ? 'bg-[#123D33] border-[#123D33] text-white'
@@ -501,10 +528,9 @@ export const FoodRecipesHub: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setCountryUr(country);
-                    setCuisine(country === 'بھارت' ? 'indian' : country === 'تمام ممالک' ? 'all' : 'international');
+                    setCuisine(country === 'بھارت' ? 'indian' : 'international');
                     setCategory('سب');
                     setSubCategory('سب');
-                    setVisibleCount(40);
                   }}
                   className={`${
                     country === 'تمام ممالک' ? 'col-span-2 sm:col-span-3 md:col-span-4' : ''
@@ -520,9 +546,14 @@ export const FoodRecipesHub: React.FC = () => {
             </div>
           )}
 
-          {/* Recipes List (no count banner!) */}
+          {/* Active filtered count */}
+          <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
+            کل تراکیب: {filteredRecipes.length.toLocaleString()}
+          </div>
+
+          {/* Recipes paginated in batches of 50 */}
           <div className="space-y-2.5">
-            {filteredRecipes.slice(0, visibleCount).map((r) => (
+            {filteredRecipes.slice(0, recipesVisible).map((r) => (
               <RecipeCard
                 key={r.id}
                 recipe={r}
@@ -532,15 +563,13 @@ export const FoodRecipesHub: React.FC = () => {
             ))}
           </div>
 
-          {filteredRecipes.length > visibleCount && (
-            <button
-              type="button"
-              onClick={() => setVisibleCount((n) => n + 60)}
-              className="w-full min-h-[44px] rounded-2xl bg-[#EAF6F1] hover:bg-[#D7EEE5] border border-[#B6DDD0] text-[#144B3F] text-xs font-black"
-            >
-              مزید تراکیب دکھائیں
-            </button>
-          )}
+          <LoadMoreBar
+            shown={Math.min(recipesVisible, filteredRecipes.length)}
+            total={filteredRecipes.length}
+            step={50}
+            unitUr="تراکیب"
+            onLoadMore={() => setRecipesVisible((prev) => prev + 50)}
+          />
         </div>
       )}
 
@@ -739,7 +768,7 @@ export const FoodRecipesHub: React.FC = () => {
                 />
               </div>
               <div className="max-h-72 overflow-y-auto space-y-1.5">
-                {manualPickerOptions.map((r) => (
+                {manualPickerOptions.slice(0, manualVisible).map((r) => (
                   <button
                     key={r.id}
                     type="button"
@@ -757,6 +786,13 @@ export const FoodRecipesHub: React.FC = () => {
                     </span>
                   </button>
                 ))}
+                <LoadMoreBar
+                  shown={Math.min(manualVisible, manualPickerOptions.length)}
+                  total={manualPickerOptions.length}
+                  step={50}
+                  unitUr="تراکیب"
+                  onLoadMore={() => setManualVisible((prev) => prev + 50)}
+                />
               </div>
             </div>
           </div>

@@ -17,6 +17,25 @@ import {
   ALL_TAFSIRS,
   buildScholarTafsirUr,
 } from '../data/tafsirData';
+import {
+  ARABIC_LEXICON_BOOKS,
+  ARABIC_LEXICON_ENTRIES,
+  searchArabicLexicon,
+} from '../data/arabicLexiconData';
+import {
+  buildMorphologyPatternTable,
+  explainQuranicWord,
+  MORPHOLOGY_AFFIX_RULES,
+} from '../data/quranMorphology';
+import {
+  QURAN_SCIENCE_ARTICLES,
+  QURAN_SCIENCE_CATEGORIES,
+} from '../data/quranScienceData';
+import {
+  QURANIC_ROOTS,
+  TAJWEED_RULES,
+  URDU_USED_QURANIC_ROOTS,
+} from '../data/tajweedRootsData';
 import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
 import {
   calculateMirath,
@@ -259,15 +278,15 @@ test('Currency converter supports USD-PKR conversion and symmetry', () => {
   assert.equal(convertCurrencyAmount(2800, 'PKR', 'USD', rates), 10);
 });
 
-test('Travel A-to-Z has 65+ destinations with ~10x rich multi-paragraph prose and utility guides', () => {
+test('Travel A-to-Z has 500+ destinations with doubled rich multi-paragraph prose and utility guides', () => {
   assert.ok(
-    PAKISTAN_TRAVEL_DESTINATIONS.length >= 65,
-    `Expected >=65 destinations, got ${PAKISTAN_TRAVEL_DESTINATIONS.length}`,
+    PAKISTAN_TRAVEL_DESTINATIONS.length >= 500,
+    `Expected >=500 destinations, got ${PAKISTAN_TRAVEL_DESTINATIONS.length}`,
   );
   for (const t of PAKISTAN_TRAVEL_DESTINATIONS) {
     assert.ok(t.lat > 23 && t.lat < 38 && t.lon > 60 && t.lon < 78);
     assert.ok(t.issuesAndTipsUr.length >= 1 && t.sightsUr.length >= 3);
-    assert.ok(t.descriptionUr.length >= 400, `${t.id} descriptionUr too short (${t.descriptionUr.length})`);
+    assert.ok(t.descriptionUr.length >= 800, `${t.id} descriptionUr too short (${t.descriptionUr.length})`);
     assert.ok(Boolean(t.historyAndCultureUr) && Boolean(t.accommodationAndFoodUr));
     assert.ok(Boolean(t.packingAndSeasonalUr) && Boolean(t.utilitiesAndConnectivityUr));
   }
@@ -301,3 +320,101 @@ test('Prayer alarm master toggle toggles all 5 keys simultaneously', () => {
   assert.ok(keys.every((k) => !(toggledOff as Record<string, boolean>)[k]));
 });
 
+test('Tajweed rules, 1,750+ Quranic roots, 1,050+ Urdu-used roots, and per-form meanings are clean and complete', () => {
+  assert.ok(TAJWEED_RULES.length >= 25, `Expected >=25 Tajweed rules, got ${TAJWEED_RULES.length}`);
+  assert.ok(QURANIC_ROOTS.length >= 1750, `Expected >=1750 Quranic roots, got ${QURANIC_ROOTS.length}`);
+  assert.ok(URDU_USED_QURANIC_ROOTS.length >= 1050, `Expected >=1050 Urdu-used roots, got ${URDU_USED_QURANIC_ROOTS.length}`);
+  assert.ok(URDU_USED_QURANIC_ROOTS.length < QURANIC_ROOTS.length, 'All roots should include non-Urdu-common classical roots too');
+
+  for (const r of TAJWEED_RULES) {
+    assert.ok(r.titleUr.length > 0 && r.detailsUr.length > 30);
+    assert.ok(r.examplesAr.length >= 1);
+  }
+  for (const root of QURANIC_ROOTS) {
+    assert.ok(root.rootAr.length >= 3 && root.meaningUr.length > 0);
+    assert.ok(root.quranExamples.length >= 1);
+    assert.ok(root.quranForms.length >= 1, `Missing quranForms for ${root.rootAr}`);
+    for (const f of root.quranForms) {
+      assert.ok(f.wordAr.length > 0 && f.meaningUr.length > 0);
+    }
+    for (const uw of root.urduWords) {
+      assert.ok(!uw.includes('نہیں '), `Unexpected typo note in urduWords for ${root.rootAr}: ${uw}`);
+    }
+    const uniqueUrdu = new Set(root.urduWords);
+    assert.equal(uniqueUrdu.size, root.urduWords.length, `Duplicate urduWord in root ${root.rootAr}`);
+  }
+  assert.ok(URDU_USED_QURANIC_ROOTS.every((r) => r.commonInUrdu && r.urduWords.length > 0));
+});
+
+test('Quran morphology rules, Quran & Science articles, and 5-book Arabic lexicon search work accurately', () => {
+  assert.ok(MORPHOLOGY_AFFIX_RULES.length >= 8);
+  const ilmSample = QURANIC_ROOTS.find((r) => r.rootAr === 'ع ل م') || QURANIC_ROOTS[0];
+  const patternTable = buildMorphologyPatternTable(ilmSample.rootAr, ilmSample.meaningUr);
+  assert.ok(patternTable.length >= 6);
+  const explained = explainQuranicWord('يعلم', 'جاننا، علم');
+  assert.ok(explained.meaningUr.length > 0 && explained.formUr.length > 0);
+
+  // Diacritic, shadda, hamza & noun/verb regression checks
+  assert.equal(explainQuranicWord('عَلِمَ', 'جاننا').meaningUr, 'اس نے جانا');
+  assert.equal(explainQuranicWord('عَلَّمَ', 'جاننا').meaningUr, 'اس نے سکھایا');
+  assert.equal(explainQuranicWord('آمَنَ', 'امن').meaningUr, 'وہ ایمان لایا / اس نے تصدیق کی');
+  assert.equal(explainQuranicWord('أَمْنٌ', 'امن').meaningUr, 'بے خوفی، سکون اور تحفظ');
+  assert.equal(explainQuranicWord('كُتِبَ', 'لکھنا').meaningUr, 'لکھا گیا / فرض کیا گیا');
+  assert.equal(explainQuranicWord('كَتَبَ', 'لکھنا').meaningUr, 'اس نے لکھا / مقرر کیا');
+  assert.ok(explainQuranicWord('نِعْمَةٌ', 'نعمت').meaningUr.includes('نعمت'));
+  assert.ok(!explainQuranicWord('نِعْمَةٌ', 'نعمت').meaningUr.includes('ہم '));
+  assert.ok(explainQuranicWord('أَنْعَمْتَ', 'نعمت').formUr.includes('افعال'));
+  assert.ok(!explainQuranicWord('أَنْعَمْتَ', 'نعمت').formUr.includes('انفعال'));
+  assert.ok(explainQuranicWord('تَنْزِيلٌ', 'اترنا').formUr.includes('تفعیل'));
+  assert.ok(explainQuranicWord('نَصِيرٌ', 'مدد').formUr.includes('فَعِيل'));
+  assert.ok(explainQuranicWord('تَوْبَةٌ', 'رجوع کرنا').formUr.includes('مصدر'));
+  assert.ok(explainQuranicWord('مَالِكِ', 'بادشاہت').formUr.includes('اسمِ فاعل'));
+
+  assert.ok(QURAN_SCIENCE_CATEGORIES.length >= 3);
+  assert.ok(QURAN_SCIENCE_ARTICLES.length >= 25);
+  for (const art of QURAN_SCIENCE_ARTICLES) {
+    assert.ok(art.titleUr.length > 0 && art.arabicVerse.length > 0 && art.summaryUr.length > 20);
+  }
+
+  assert.equal(ARABIC_LEXICON_BOOKS.length, 5);
+  assert.ok(ARABIC_LEXICON_ENTRIES.length >= 1750);
+
+  const ilmHits = searchArabicLexicon('علم');
+  assert.ok(ilmHits.length >= 1);
+  assert.equal(ilmHits[0].entries.length, 5);
+  for (const b of ilmHits[0].entries) {
+    assert.ok(b.arabicText.length > 10 && b.urduTranslation.length > 10);
+  }
+
+  const diacriticHits = searchArabicLexicon('الْعَلِيمُ');
+  assert.ok(diacriticHits.length >= 1);
+  assert.equal(diacriticHits[0].rootAr, 'ع ل م');
+
+  const maktubHits = searchArabicLexicon('مكتوب');
+  assert.ok(maktubHits.length >= 1);
+  assert.equal(maktubHits[0].rootAr, 'ک ت ب');
+});
+
+test('Menu Planner switches cleanly between Pakistani and International (including Indian)', () => {
+  const byId = new Map(RECIPES_CATALOG.map((r) => [r.id, r]));
+  const pakPlan = generateAutoMenuPlan(7, 'pakistani');
+  const intlPlan = generateAutoMenuPlan(7, 'international');
+
+  assert.equal(pakPlan.length, 7);
+  assert.equal(intlPlan.length, 7);
+
+  for (const day of pakPlan) {
+    assert.equal(byId.get(day.lunchId)?.cuisine, 'pakistani');
+    assert.equal(byId.get(day.dinnerId)?.cuisine, 'pakistani');
+  }
+  for (const day of intlPlan) {
+    assert.notEqual(byId.get(day.lunchId)?.cuisine, 'pakistani');
+    assert.notEqual(byId.get(day.dinnerId)?.cuisine, 'pakistani');
+  }
+  assert.notEqual(pakPlan[0].lunchId, intlPlan[0].lunchId);
+
+  const intlSearch = searchRecipes('', 'international', 'سب');
+  assert.ok(intlSearch.every((r) => r.cuisine !== 'pakistani'));
+  assert.ok(intlSearch.some((r) => r.cuisine === 'indian'), 'International search must include Indian dishes');
+  assert.ok(intlSearch.some((r) => r.cuisine === 'international'));
+});

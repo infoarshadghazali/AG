@@ -7,6 +7,11 @@ import {
   MoonStar,
   Stethoscope,
 } from 'lucide-react';
+import {ENCYCLOPEDIA_STATS} from '../data/encyclopediaData';
+import {SIHAH_SITTA_BOOKS} from '../data/hadithData';
+import {QURAN_SURAHS} from '../data/quranData';
+import {RECIPES_CATALOG} from '../data/recipesCatalog';
+import {PAKISTAN_TRAVEL_DESTINATIONS} from '../data/travelData';
 import {CustomAlarm} from './gadgets/UtilityToolsGadgets';
 import {HomeDashboardWidgets, PrayerAlarmKey} from './HomeDashboardWidgets';
 
@@ -75,10 +80,20 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
   savedCasesCount = 0,
   onOpenSavedCases,
 }) => {
+  const totalEncyclopedia =
+    ENCYCLOPEDIA_STATS.diseasesCount +
+    ENCYCLOPEDIA_STATS.homeoCount +
+    ENCYCLOPEDIA_STATS.herbsCount +
+    ENCYCLOPEDIA_STATS.allopathyCount +
+    ENCYCLOPEDIA_STATS.naturopathyCount +
+    ENCYCLOPEDIA_STATS.foodCount +
+    ENCYCLOPEDIA_STATS.lexiconCount;
+
   const sections = [
     {
       id: 'deen',
       title: 'دینِ اسلام',
+      subtitle: `${QURAN_SURAHS.length} سورتیں · ${SIHAH_SITTA_BOOKS.length} کتبِ حدیث · تجوید · قرآن و سائنس · لغات`,
       icon: MoonStar,
       iconBg: 'bg-[#EAF6F1] text-[#1B5548]',
       primary: false,
@@ -87,6 +102,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'food',
       title: 'خوراک و پکوان',
+      subtitle: `${RECIPES_CATALOG.length.toLocaleString()} تراکیب · پاکستانی و انٹرنیشنل`,
       icon: ChefHat,
       iconBg: 'bg-[#FEF3C7] text-[#B45309]',
       primary: false,
@@ -95,6 +111,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'diagnose',
       title: 'صحت و علاج',
+      subtitle: `${ENCYCLOPEDIA_STATS.diseasesCount.toLocaleString()} امراض کی تشخیص`,
       icon: Stethoscope,
       iconBg: 'bg-white/15 text-white',
       primary: true,
@@ -103,6 +120,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'encyclopedia',
       title: 'انسائیکلوپیڈیا',
+      subtitle: `${totalEncyclopedia.toLocaleString()} اندراجات · 7 شعبے`,
       icon: BookOpen,
       iconBg: 'bg-[#ECFDF5] text-[#047857]',
       primary: false,
@@ -111,6 +129,7 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
     {
       id: 'travel',
       title: 'ٹریول اینڈ ٹور',
+      subtitle: `${PAKISTAN_TRAVEL_DESTINATIONS.length} سیاحتی مقامات`,
       icon: Compass,
       iconBg: 'bg-[#ECFDF5] text-[#0F766E]',
       primary: false,
@@ -160,8 +179,15 @@ export const Page1Welcome: React.FC<Page1WelcomeProps> = ({
                   : 'bg-white hover:bg-[#F2F9F6] border-[#DCE6E1] hover:border-[#1B5548]/60 text-[#123D33]'
               }`}
             >
-              <div className="min-w-0 flex-1 text-base sm:text-lg font-black leading-snug">
-                {sec.title}
+              <div className="min-w-0 flex-1">
+                <div className="text-base sm:text-lg font-black leading-snug">{sec.title}</div>
+                <div
+                  className={`text-[11px] font-bold mt-0.5 tabular-nums ${
+                    sec.primary ? 'text-[#CBEFE2]' : 'text-[#5E736B]'
+                  }`}
+                >
+                  {sec.subtitle}
+                </div>
               </div>
               <span
                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${sec.iconBg}`}

@@ -4,6 +4,7 @@ import {DISEASE_CATEGORIES} from '../data/diseaseCategories';
 import {ALL_DISEASES, TOTAL_COMBINED_ENTRIES_COUNT} from '../data/diseases';
 import {Disease, DiseaseCategoryId, SubDisease} from '../data/types';
 import {getVisibleDiseasesForPage3} from '../utils/diseaseFilter';
+import {LoadMoreBar} from './LoadMoreBar';
 
 interface Page3DiseaseSearchProps {
   selectedDiseaseId: string;
@@ -49,6 +50,13 @@ export function Page3DiseaseSearch({
   const [expandedIds, setExpandedIds] = useState<string[]>(
     selectedDiseaseId ? [selectedDiseaseId] : [],
   );
+  const [visibleSubsCount, setVisibleSubsCount] = useState(50);
+  const [visibleDiseasesCount, setVisibleDiseasesCount] = useState(50);
+
+  useEffect(() => {
+    setVisibleSubsCount(50);
+    setVisibleDiseasesCount(50);
+  }, [query, activeCategory, browseAllOverride, selectedDiseaseId]);
 
   useEffect(() => {
     if (selectedDiseaseId) {
@@ -95,7 +103,7 @@ export function Page3DiseaseSearch({
         }
       });
     });
-    return results.slice(0, 30);
+    return results;
   }, [normalizedQuery]);
 
   const toggleExpand = (id: string) => {
@@ -280,7 +288,7 @@ export function Page3DiseaseSearch({
             «{query}» سے متعلق ذیلی بیماریاں ({directMatchingSubs.length})
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-            {directMatchingSubs.map(({disease, sub}) => {
+            {directMatchingSubs.slice(0, visibleSubsCount).map(({disease, sub}) => {
               const isSelected = selectedSubDiseaseIds.includes(sub.id);
               return (
                 <label
@@ -313,6 +321,13 @@ export function Page3DiseaseSearch({
               );
             })}
           </div>
+          <LoadMoreBar
+            shown={Math.min(visibleSubsCount, directMatchingSubs.length)}
+            total={directMatchingSubs.length}
+            step={50}
+            unitUr="ذیلی بیماریاں"
+            onLoadMore={() => setVisibleSubsCount((prev) => prev + 50)}
+          />
         </div>
       )}
 
@@ -358,107 +373,116 @@ export function Page3DiseaseSearch({
             </button>
           </div>
         ) : (
-          filteredDiseases.map((disease) => {
-            const isExpanded =
-              expandedIds.includes(disease.id) || Boolean(normalizedQuery);
-            const isPrimary = selectedDiseaseId === disease.id;
-            const isCoChecked = coOccurringDiseaseIds.includes(disease.id);
+          <>
+            {filteredDiseases.slice(0, visibleDiseasesCount).map((disease) => {
+              const isExpanded =
+                expandedIds.includes(disease.id) || Boolean(normalizedQuery);
+              const isPrimary = selectedDiseaseId === disease.id;
+              const isCoChecked = coOccurringDiseaseIds.includes(disease.id);
 
-            return (
-              <div
-                key={disease.id}
-                data-testid={`disease-card-${disease.id}`}
-                className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
-                  isPrimary ? 'border-[#1B5548]/60' : 'border-[#DCE4DF]'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 px-3 py-2 sm:px-4">
-                  <label
-                    className="flex min-h-[38px] min-w-[38px] cursor-pointer items-center justify-center rounded-lg hover:bg-[#F3F6F4]"
-                    title="اس بیماری کو منتخب کریں"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isPrimary || isCoChecked}
-                      onChange={() => handleSelectMainDisease(disease)}
-                      className="h-4 w-4 rounded accent-[#1B5548]"
-                      aria-label={`${disease.name} شامل کریں`}
-                    />
-                  </label>
+              return (
+                <div
+                  key={disease.id}
+                  data-testid={`disease-card-${disease.id}`}
+                  className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
+                    isPrimary ? 'border-[#1B5548]/60' : 'border-[#DCE4DF]'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 px-3 py-2 sm:px-4">
+                    <label
+                      className="flex min-h-[38px] min-w-[38px] cursor-pointer items-center justify-center rounded-lg hover:bg-[#F3F6F4]"
+                      title="اس بیماری کو منتخب کریں"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isPrimary || isCoChecked}
+                        onChange={() => handleSelectMainDisease(disease)}
+                        className="h-4 w-4 rounded accent-[#1B5548]"
+                        aria-label={`${disease.name} شامل کریں`}
+                      />
+                    </label>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleExpand(disease.id)}
-                    aria-expanded={isExpanded}
-                    className="flex min-h-[42px] min-w-0 flex-1 items-center justify-between gap-2 text-right"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="text-sm sm:text-base font-bold text-[#172824]">
-                          {disease.name}
-                        </span>
-                        <span className="text-[11px] text-[#52635D]">
-                          {disease.englishName}
-                        </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(disease.id)}
+                      aria-expanded={isExpanded}
+                      className="flex min-h-[42px] min-w-0 flex-1 items-center justify-between gap-2 text-right"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="text-sm sm:text-base font-bold text-[#172824]">
+                            {disease.name}
+                          </span>
+                          <span className="text-[11px] text-[#52635D]">
+                            {disease.englishName}
+                          </span>
+                        </div>
+                        <p className="line-clamp-1 text-[11px] text-[#52635D]">
+                          {disease.summary}
+                        </p>
                       </div>
-                      <p className="line-clamp-1 text-[11px] text-[#52635D]">
-                        {disease.summary}
-                      </p>
-                    </div>
-                    <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#1B5548]">
-                      <span className="tabular-nums hidden sm:inline">
-                        {disease.subDiseases.length} اقسام
+                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#1B5548]">
+                        <span className="tabular-nums hidden sm:inline">
+                          {disease.subDiseases.length} اقسام
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
                       </span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-4 w-4" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" />
-                      )}
-                    </span>
-                  </button>
-                </div>
-
-                {isExpanded && (
-                  <div className="border-t border-[#DCE4DF]/70 bg-[#F3F6F4]/55 p-2.5 sm:p-3">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                      {disease.subDiseases.map((sub) => {
-                        const selected = selectedSubDiseaseIds.includes(sub.id);
-                        return (
-                          <label
-                            key={sub.id}
-                            className={`flex min-h-[48px] cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-right transition-all ${
-                              selected
-                                ? 'border-[#1B5548] bg-[#EBF3F0]'
-                                : 'border-[#DCE4DF] bg-white hover:border-[#1B5548]/50'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <span
-                                className={`block text-[11px] sm:text-xs font-bold leading-snug ${
-                                  selected ? 'text-[#1B5548]' : 'text-[#172824]'
-                                }`}
-                              >
-                                {sub.name}
-                              </span>
-                              <span className="line-clamp-1 text-[10px] text-[#52635D]">
-                                {sub.summary}
-                              </span>
-                            </div>
-                            <input
-                              type="checkbox"
-                              checked={selected}
-                              onChange={() => handleSelectSubDisease(disease, sub)}
-                              className="h-4 w-4 shrink-0 rounded accent-[#1B5548]"
-                            />
-                          </label>
-                        );
-                      })}
-                    </div>
+                    </button>
                   </div>
-                )}
-              </div>
-            );
-          })
+
+                  {isExpanded && (
+                    <div className="border-t border-[#DCE4DF]/70 bg-[#F3F6F4]/55 p-2.5 sm:p-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        {disease.subDiseases.map((sub) => {
+                          const selected = selectedSubDiseaseIds.includes(sub.id);
+                          return (
+                            <label
+                              key={sub.id}
+                              className={`flex min-h-[48px] cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-right transition-all ${
+                                selected
+                                  ? 'border-[#1B5548] bg-[#EBF3F0]'
+                                  : 'border-[#DCE4DF] bg-white hover:border-[#1B5548]/50'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <span
+                                  className={`block text-[11px] sm:text-xs font-bold leading-snug ${
+                                    selected ? 'text-[#1B5548]' : 'text-[#172824]'
+                                  }`}
+                                >
+                                  {sub.name}
+                                </span>
+                                <span className="line-clamp-1 text-[10px] text-[#52635D]">
+                                  {sub.summary}
+                                </span>
+                              </div>
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() => handleSelectSubDisease(disease, sub)}
+                                className="h-4 w-4 shrink-0 rounded accent-[#1B5548]"
+                              />
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <LoadMoreBar
+              shown={Math.min(visibleDiseasesCount, filteredDiseases.length)}
+              total={filteredDiseases.length}
+              step={50}
+              unitUr="بیماریاں"
+              onLoadMore={() => setVisibleDiseasesCount((prev) => prev + 50)}
+            />
+          </>
         )}
       </div>
     </section>

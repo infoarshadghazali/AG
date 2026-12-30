@@ -1040,13 +1040,20 @@ export const WEEKDAYS_UR = [
   'ہفتہ',
 ] as const;
 
+function filterByCuisineGroup(cuisine: RecipeCuisine | 'all'): RecipeItem[] {
+  if (cuisine === 'all') return RECIPES_CATALOG;
+  if (cuisine === 'international') {
+    return RECIPES_CATALOG.filter((r) => r.cuisine !== 'pakistani');
+  }
+  return RECIPES_CATALOG.filter((r) => r.cuisine === cuisine);
+}
+
 export function getTodaySuggestion(
   now = new Date(),
   cuisine: RecipeCuisine | 'all' = 'all',
   offsetSeed = 0,
 ): {lunch: RecipeItem; dinner: RecipeItem; drink: RecipeItem; dessert: RecipeItem} {
-  const pool =
-    cuisine === 'all' ? RECIPES_CATALOG : RECIPES_CATALOG.filter((r) => r.cuisine === cuisine);
+  const pool = filterByCuisineGroup(cuisine);
   const meals = pool.filter((r) =>
     ['سالن و کڑاہی', 'چاول و بریانی', 'بار بی کیو و گوشت', 'دالیں و سبزیاں'].includes(r.category),
   );
@@ -1077,8 +1084,7 @@ export function generateAutoMenuPlan(
   daysCount: 7 | 30,
   cuisine: RecipeCuisine | 'all' = 'all',
 ): PlannedDayMenu[] {
-  const pool =
-    cuisine === 'all' ? RECIPES_CATALOG : RECIPES_CATALOG.filter((r) => r.cuisine === cuisine);
+  const pool = filterByCuisineGroup(cuisine);
   const meals = pool.filter((r) =>
     ['سالن و کڑاہی', 'چاول و بریانی', 'بار بی کیو و گوشت', 'دالیں و سبزیاں'].includes(r.category),
   );
@@ -1109,7 +1115,9 @@ export function searchRecipes(
 ): RecipeItem[] {
   const q = query.trim().toLowerCase();
   return RECIPES_CATALOG.filter((r) => {
-    if (cuisine !== 'all' && r.cuisine !== cuisine) return false;
+    if (cuisine === 'pakistani' && r.cuisine !== 'pakistani') return false;
+    if (cuisine === 'international' && r.cuisine === 'pakistani') return false;
+    if (cuisine === 'indian' && r.cuisine !== 'indian') return false;
     if (countryUr !== 'تمام ممالک' && r.countryUr !== countryUr) return false;
     if (category !== 'سب' && r.category !== category) return false;
     if (subCategory !== 'سب' && r.subCategory !== subCategory) return false;

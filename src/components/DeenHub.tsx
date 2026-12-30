@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowRight,
   Bell,
@@ -11,7 +11,12 @@ import {
   ScrollText,
   Sunrise,
 } from 'lucide-react';
+import {DREAM_INTERPRETATIONS} from '../data/dreamInterpretations';
+import {ECLIPSES_50_YEARS} from '../data/eclipses50Years';
+import {SIHAH_SITTA_BOOKS} from '../data/hadithData';
 import {PakistanCity} from '../data/pakistanLocations';
+import {QURAN_PARAS, QURAN_SURAHS} from '../data/quranData';
+import {QURANIC_ROOTS, TAJWEED_RULES} from '../data/tajweedRootsData';
 import {calculatePrayerSchedule, calculateQiblaBearing} from '../utils/prayerQibla';
 import {PrayerAlarmKey} from './HomeDashboardWidgets';
 import {DreamInterpretationHub} from './gadgets/DreamInterpretationHub';
@@ -39,21 +44,38 @@ interface DeenHubProps {
   onTogglePrayerAlarm: (key: PrayerAlarmKey) => void;
   onToggleAllPrayerAlarms?: (enableAll: boolean) => void;
   onTestPrayerAlarm?: () => void;
+  onRegisterBack?: (handler: (() => boolean) | null, active: boolean) => void;
 }
 
 const DEEN_TABS: Array<{
   id: DeenTab;
   labelUr: string;
+  countUr?: string;
   icon: React.ComponentType<{className?: string}>;
 }> = [
-  {id: 'quran', labelUr: 'القرآن الکریم', icon: BookOpen},
-  {id: 'hadith', labelUr: 'احادیثِ مبارکہ', icon: ScrollText},
-  {id: 'prayer_times', labelUr: 'نماز کے اوقات', icon: Bell},
+  {
+    id: 'quran',
+    labelUr: 'القرآن الکریم',
+    countUr: `${QURAN_SURAHS.length} سورتیں · ${QURAN_PARAS.length} پارے · ${TAJWEED_RULES.length} تجوید · ${QURANIC_ROOTS.length.toLocaleString()} مادے · قرآن و سائنس · 5 لغات`,
+    icon: BookOpen,
+  },
+  {
+    id: 'hadith',
+    labelUr: 'احادیثِ مبارکہ',
+    countUr: `${SIHAH_SITTA_BOOKS.length} کتبِ حدیث`,
+    icon: ScrollText,
+  },
+  {id: 'prayer_times', labelUr: 'نماز کے اوقات', countUr: '5 فرض نمازیں', icon: Bell},
   {id: 'sun_times', labelUr: 'طلوع و غروبِ آفتاب', icon: Sunrise},
-  {id: 'dreams', labelUr: 'خوابوں کی تعبیر', icon: MoonStar},
+  {
+    id: 'dreams',
+    labelUr: 'خوابوں کی تعبیر',
+    countUr: `${DREAM_INTERPRETATIONS.length.toLocaleString()}+ تعبیرات`,
+    icon: MoonStar,
+  },
   {id: 'zakat_mirath', labelUr: 'زکوٰۃ و وراثت', icon: Coins},
   {id: 'qibla', labelUr: 'سمتِ قبلہ', icon: Compass},
-  {id: 'eclipses', labelUr: 'سورج و چاند گرہن', icon: Moon},
+  {id: 'eclipses', labelUr: 'سورج و چاند گرہن', countUr: `${ECLIPSES_50_YEARS.length} گرہن`, icon: Moon},
 ];
 
 export const DeenHub: React.FC<DeenHubProps> = ({
@@ -63,10 +85,33 @@ export const DeenHub: React.FC<DeenHubProps> = ({
   initialTab = null,
   prayerAlarms,
   onTogglePrayerAlarm,
+  onRegisterBack,
 }) => {
   const [tab, setTab] = useState<DeenTab | null>(initialTab);
   const [deviceHeading, setDeviceHeading] = useState<number | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
+  const innerBackRef = useRef<(() => boolean) | null>(null);
+
+  const registerInnerBack = useCallback((fn: (() => boolean) | null, _active: boolean) => {
+    innerBackRef.current = fn;
+  }, []);
+
+  const stepBack = useCallback((): boolean => {
+    if (innerBackRef.current && innerBackRef.current()) {
+      return true;
+    }
+    if (tab !== null) {
+      setTab(null);
+      return true;
+    }
+    return false;
+  }, [tab]);
+
+  useEffect(() => {
+    if (!onRegisterBack) return;
+    onRegisterBack(stepBack, tab !== null);
+    return () => onRegisterBack(null, false);
+  }, [onRegisterBack, stepBack, tab]);
 
   useEffect(() => {
     setTab(initialTab);
@@ -151,8 +196,8 @@ export const DeenHub: React.FC<DeenHubProps> = ({
         </div>
 
         <div className="rounded-3xl bg-white border border-[#DCE6E1] p-3.5 sm:p-4 shadow-xs">
-          {tab === 'quran' && <QuranHadithHub mode="quran" />}
-          {tab === 'hadith' && <QuranHadithHub mode="hadith" />}
+          {tab === 'quran' && <QuranHadithHub mode="quran" onRegisterBack={registerInnerBack} />}
+          {tab === 'hadith' && <QuranHadithHub mode="hadith" onRegisterBack={registerInnerBack} />}
 
           {/* Clean Compact Horizontal Prayer Grid with Bell Icon Toggle ONLY */}
           {tab === 'prayer_times' && (
@@ -258,6 +303,9 @@ export const DeenHub: React.FC<DeenHubProps> = ({
           <BookOpen className="w-5 h-5 text-[#FDE047]" />
           دینِ اسلام
         </h2>
+        <div className="text-[11px] font-bold text-[#CBEFE2] mt-1 tabular-nums">
+          {DEEN_TABS.length} شعبے · {QURAN_SURAHS.length} سورتیں · {SIHAH_SITTA_BOOKS.length} کتبِ حدیث
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -270,8 +318,13 @@ export const DeenHub: React.FC<DeenHubProps> = ({
               onClick={() => setTab(t.id)}
               className="rounded-2xl bg-white border border-[#DCE6E1] hover:border-[#1B5548] hover:bg-[#F5FAF8] p-4 flex items-center justify-between gap-3 text-right shadow-xs transition-all"
             >
-              <div className="min-w-0 flex-1 text-base font-black text-[#123D33]">
-                {t.labelUr}
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-black text-[#123D33]">{t.labelUr}</div>
+                {t.countUr && (
+                  <div className="text-[11px] font-bold text-[#5E736B] mt-0.5 tabular-nums">
+                    {t.countUr}
+                  </div>
+                )}
               </div>
               <span className="w-11 h-11 rounded-xl bg-[#EAF6F1] text-[#1B5548] flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5" />

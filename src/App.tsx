@@ -97,7 +97,19 @@ export default function App() {
   const mode = currentNav.mode;
   const diagStep = currentNav.diagStep;
 
+  const subBackRef = useRef<(() => boolean) | null>(null);
+  const [hasSubBack, setHasSubBack] = useState(false);
+
+  const registerSubBack = useCallback((fn: (() => boolean) | null, active: boolean) => {
+    subBackRef.current = fn;
+    setHasSubBack(active);
+  }, []);
+
   const navigateTo = (nextMode: AppMode, nextStep = diagStep) => {
+    if (nextMode !== mode) {
+      subBackRef.current = null;
+      setHasSubBack(false);
+    }
     setNavHistory((prev) => {
       const cur = prev[navIndex];
       if (cur && cur.mode === nextMode && cur.diagStep === nextStep) return prev;
@@ -108,11 +120,16 @@ export default function App() {
     });
   };
 
-  const canGoBack = navIndex > 0;
+  const canGoBack = navIndex > 0 || hasSubBack;
   const canGoForward = navIndex < navHistory.length - 1;
 
   const handleGoBack = () => {
-    if (canGoBack) setNavIndex((i) => Math.max(0, i - 1));
+    if (subBackRef.current && subBackRef.current()) return;
+    if (mode === 'diagnose' && diagStep > 1) {
+      navigateTo('diagnose', diagStep - 1);
+      return;
+    }
+    if (navIndex > 0) setNavIndex((i) => Math.max(0, i - 1));
   };
 
   const handleGoForward = () => {
@@ -855,7 +872,10 @@ export default function App() {
         )}
 
         {mode === 'encyclopedia' && (
-          <EncyclopediaPage onStartDiagnoseForDisease={handleStartDiagnoseForDisease} />
+          <EncyclopediaPage
+            onStartDiagnoseForDisease={handleStartDiagnoseForDisease}
+            onRegisterBack={registerSubBack}
+          />
         )}
 
         {mode === 'deen' && (
@@ -869,12 +889,13 @@ export default function App() {
             onTestPrayerAlarm={() =>
               triggerCustomAlarm('نماز الارم ٹیسٹ', new Date().toTimeString().slice(0, 5))
             }
+            onRegisterBack={registerSubBack}
           />
         )}
 
         {mode === 'food' && <FoodRecipesHub />}
 
-        {mode === 'travel' && <TravelHub />}
+        {mode === 'travel' && <TravelHub onRegisterBack={registerSubBack} />}
 
         {mode === 'diagnose' && (
           <>

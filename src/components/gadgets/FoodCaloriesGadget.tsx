@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {Plus, RotateCcw, Search, Trash2, Utensils} from 'lucide-react';
 import {
   FOOD_CATEGORY_LABELS,
@@ -8,6 +8,7 @@ import {
   calculateFoodNutrition,
   searchFoods,
 } from '../../data/foodEncyclopedia';
+import {LoadMoreBar} from '../LoadMoreBar';
 
 interface LogEntry {
   key: string;
@@ -21,8 +22,13 @@ export const FoodCaloriesGadget: React.FC = () => {
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [grams, setGrams] = useState<string>('0');
   const [mealLog, setMealLog] = useState<LogEntry[]>([]);
+  const [visibleCount, setVisibleCount] = useState(50);
 
-  const matches = useMemo(() => searchFoods(query, category).slice(0, 36), [query, category]);
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [query, category]);
+
+  const matches = useMemo(() => searchFoods(query, category), [query, category]);
   const numericGrams = Math.max(0, Number.parseFloat(grams) || 0);
   const calc = useMemo(
     () => (selectedFood ? calculateFoodNutrition(selectedFood, numericGrams) : null),
@@ -93,32 +99,44 @@ export const FoodCaloriesGadget: React.FC = () => {
       </div>
 
       {/* Horizontal compact pick list */}
-      <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-white/15 bg-black/15 p-2 sm:grid-cols-2">
-        {matches.length === 0 ? (
-          <div className="col-span-full py-3 text-center text-xs text-white/60">
-            اس نام کی کوئی غذا نہیں ملی — دوسرا لفظ آزمائیں۔
-          </div>
-        ) : (
-          matches.map((food) => {
-            const active = selectedFood?.id === food.id;
-            return (
-              <button
-                key={food.id}
-                type="button"
-                onClick={() => handlePickFood(food)}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-right text-[11px] transition ${
-                  active
-                    ? 'border-emerald-300 bg-emerald-400/20 text-white'
-                    : 'border-white/10 bg-white/5 text-white/85 hover:bg-white/10'
-                }`}
-              >
-                <span className="truncate font-semibold">{food.nameUr}</span>
-                <span className="shrink-0 font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
-                  {food.kcalPer100g} kcal/100g
-                </span>
-              </button>
-            );
-          })
+      <div className="space-y-1.5">
+        <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-white/15 bg-black/15 p-2 sm:grid-cols-2">
+          {matches.length === 0 ? (
+            <div className="col-span-full py-3 text-center text-xs text-white/60">
+              اس نام کی کوئی غذا نہیں ملی — دوسرا لفظ آزمائیں۔
+            </div>
+          ) : (
+            matches.slice(0, visibleCount).map((food) => {
+              const active = selectedFood?.id === food.id;
+              return (
+                <button
+                  key={food.id}
+                  type="button"
+                  onClick={() => handlePickFood(food)}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-right text-[11px] transition ${
+                    active
+                      ? 'border-emerald-300 bg-emerald-400/20 text-white'
+                      : 'border-white/10 bg-white/5 text-white/85 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="truncate font-semibold">{food.nameUr}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-emerald-200 tabular-nums" dir="ltr">
+                    {food.kcalPer100g} kcal/100g
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+        {matches.length > 0 && (
+          <LoadMoreBar
+            shown={Math.min(visibleCount, matches.length)}
+            total={matches.length}
+            step={50}
+            unitUr="غذائیں"
+            tone="dark"
+            onLoadMore={() => setVisibleCount((prev) => prev + 50)}
+          />
         )}
       </div>
 

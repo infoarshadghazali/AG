@@ -1,9 +1,10 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   Apple,
   ArrowRight,
   BookMarked,
   BookOpen,
+  BookText,
   Check,
   Copy,
   FlaskConical,
@@ -15,6 +16,8 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import {ArabicLexiconPanel} from './ArabicLexiconPanel';
+import {LoadMoreBar} from './LoadMoreBar';
 import {BookReferenceCard} from '../data/bookExcerptHelper';
 import {
   AllopathyEncyclopediaEntry,
@@ -24,6 +27,7 @@ import {
   ENCYCLOPEDIA_HERBS,
   ENCYCLOPEDIA_HOMEO,
   ENCYCLOPEDIA_NATUROPATHY,
+  ENCYCLOPEDIA_STATS,
   EncyclopediaTabId,
   FoodEncyclopediaEntry,
   HomeoHerbEntry,
@@ -33,6 +37,7 @@ import {DiseaseEncyclopediaArticle} from '../data/diseaseEncyclopedia';
 
 interface EncyclopediaPageProps {
   onStartDiagnoseForDisease?: (diseaseId: string) => void;
+  onRegisterBack?: (handler: (() => boolean) | null, active: boolean) => void;
 }
 
 const QUICK_CHIPS: Record<EncyclopediaTabId, string[]> = {
@@ -42,9 +47,8 @@ const QUICK_CHIPS: Record<EncyclopediaTabId, string[]> = {
   allopathy: ['Panadol', 'پیناڈول', 'Cefixime', 'Ceftriaxone', 'Levofloxacin', 'Augmentin', 'Risek', 'Jardiance'],
   naturopathy: ['وٹامن D', 'میگنیشیم', 'زنک', 'وٹامن C', 'اومیگا', 'پروبائیوٹک', 'آئرن', 'پانی'],
   food: ['سیب', 'کھجور', 'بادام', 'دال', 'چاول', 'دودھ', 'مچھلی', 'شہد'],
+  lexicon: ['علم', 'رحم', 'صبر', 'حمد', 'کتب', 'نور', 'سلم', 'هدی'],
 };
-
-const MAX_RENDER = 50;
 
 const BookRefsPanel: React.FC<{refs: BookReferenceCard[]; accentClass: string}> = ({refs, accentClass}) => {
   if (!refs || refs.length === 0) return null;
@@ -80,10 +84,12 @@ const BookRefsPanel: React.FC<{refs: BookReferenceCard[]; accentClass: string}> 
 
 export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
   onStartDiagnoseForDisease,
+  onRegisterBack,
 }) => {
   const [tab, setTab] = useState<EncyclopediaTabId>('diseases');
   const [query, setQuery] = useState('');
   const [diseaseFilter, setDiseaseFilter] = useState<'all' | 'main' | 'sub'>('all');
+  const [visibleCount, setVisibleCount] = useState(50);
 
   const [selectedDisease, setSelectedDisease] = useState<DiseaseEncyclopediaArticle | null>(null);
   const [selectedHH, setSelectedHH] = useState<HomeoHerbEntry | null>(null);
@@ -91,6 +97,44 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
   const [selectedNat, setSelectedNat] = useState<NaturopathyEncyclopediaEntry | null>(null);
   const [selectedFood, setSelectedFood] = useState<FoodEncyclopediaEntry | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [tab, query, diseaseFilter]);
+
+  const hasOpenArticle = Boolean(
+    selectedDisease || selectedHH || selectedAllo || selectedNat || selectedFood,
+  );
+
+  const stepBack = useCallback((): boolean => {
+    if (selectedDisease) {
+      setSelectedDisease(null);
+      return true;
+    }
+    if (selectedHH) {
+      setSelectedHH(null);
+      return true;
+    }
+    if (selectedAllo) {
+      setSelectedAllo(null);
+      return true;
+    }
+    if (selectedNat) {
+      setSelectedNat(null);
+      return true;
+    }
+    if (selectedFood) {
+      setSelectedFood(null);
+      return true;
+    }
+    return false;
+  }, [selectedDisease, selectedHH, selectedAllo, selectedNat, selectedFood]);
+
+  useEffect(() => {
+    if (!onRegisterBack) return;
+    onRegisterBack(stepBack, hasOpenArticle);
+    return () => onRegisterBack(null, false);
+  }, [onRegisterBack, stepBack, hasOpenArticle]);
 
   const normQ = query.trim().toLowerCase();
 
@@ -483,7 +527,7 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
     );
   }
 
-  // --- Main 6-Tab Directory View ---
+  // --- Main 7-Tab Directory View ---
   const activeCount =
     tab === 'diseases'
       ? filteredDiseases.length
@@ -495,18 +539,37 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
             ? filteredAllo.length
             : tab === 'naturopathy'
               ? filteredNat.length
-              : filteredFood.length;
+              : tab === 'food'
+                ? filteredFood.length
+                : ENCYCLOPEDIA_STATS.lexiconCount;
 
   const hasFilters = Boolean(query.trim() || diseaseFilter !== 'all');
 
   const activeHHList = tab === 'homeopathy' ? filteredHomeo : tab === 'herbs' ? filteredHerbs : [];
+  const activeUnitUr =
+    tab === 'diseases'
+      ? 'بیماریاں'
+      : tab === 'homeopathy'
+        ? 'ہومیو ادویات'
+        : tab === 'herbs'
+          ? 'جڑی بوٹیاں'
+          : tab === 'allopathy'
+            ? 'ایلوپیتھک ادویات'
+            : tab === 'naturopathy'
+              ? 'نیچر تھراپی اندراجات'
+              : 'غذائیں';
 
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-12 space-y-4">
       <section className="rounded-3xl bg-white border border-[#DCE6E1] shadow-xs p-4 sm:p-5 space-y-3.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">انسائیکلوپیڈیا</h2>
-          <div className="flex items-center gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl sm:text-2xl font-black text-[#123D33] break-words">انسائیکلوپیڈیا</h2>
+            <div className="text-[11px] font-bold text-[#52635D] mt-0.5 tabular-nums leading-relaxed">
+              {ENCYCLOPEDIA_STATS.diseasesCount.toLocaleString()} بیماریاں · {ENCYCLOPEDIA_STATS.homeoCount.toLocaleString()} ہومیو · {ENCYCLOPEDIA_STATS.herbsCount.toLocaleString()} جڑی بوٹیاں · {ENCYCLOPEDIA_STATS.allopathyCount.toLocaleString()} ایلوپیتھک · {ENCYCLOPEDIA_STATS.naturopathyCount.toLocaleString()} نیچر تھراپی · {ENCYCLOPEDIA_STATS.foodCount.toLocaleString()} خوراک · {ENCYCLOPEDIA_STATS.lexiconCount.toLocaleString()} لغاتِ عربیہ
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 pt-0.5">
             {hasFilters && (
               <button
                 type="button"
@@ -521,72 +584,118 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
           </div>
         </div>
 
-        {/* 6 Clean Separate Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#EEF3F1]">
+        {/* 7 Clean Separate Tabs with small counts */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#EEF3F1]">
           <button
             type="button"
             onClick={() => switchTab('diseases')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'diseases' ? 'bg-[#1B5548] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>بیماریاں</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>بیماریاں</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'diseases' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.diseasesCount.toLocaleString()}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('homeopathy')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'homeopathy' ? 'bg-[#1B5548] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-            <span>ہومیو ادویات</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+              <span>ہومیو ادویات</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'homeopathy' ? 'text-[#CBEFE2]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.homeoCount.toLocaleString()}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('herbs')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'herbs' ? 'bg-[#9A5B13] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <Leaf className="w-3.5 h-3.5 shrink-0" />
-            <span>جڑی بوٹیاں</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <Leaf className="w-3.5 h-3.5 shrink-0" />
+              <span>جڑی بوٹیاں</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'herbs' ? 'text-[#FDE68A]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.herbsCount.toLocaleString()}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('allopathy')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'allopathy' ? 'bg-[#1E40AF] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <Pill className="w-3.5 h-3.5 shrink-0" />
-            <span>ایلوپیتھک ادویات</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <Pill className="w-3.5 h-3.5 shrink-0" />
+              <span>ایلوپیتھک ادویات</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'allopathy' ? 'text-[#BFDBFE]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.allopathyCount.toLocaleString()}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('naturopathy')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'naturopathy' ? 'bg-[#0F766E] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <Sun className="w-3.5 h-3.5 shrink-0" />
-            <span>نیچر تھراپی</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <Sun className="w-3.5 h-3.5 shrink-0" />
+              <span>نیچر تھراپی</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'naturopathy' ? 'text-[#99F6E4]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.naturopathyCount.toLocaleString()}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('food')}
-            className={`min-h-[42px] px-2 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
               tab === 'food' ? 'bg-[#C2410C] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
             }`}
           >
-            <Apple className="w-3.5 h-3.5 shrink-0" />
-            <span>خوراک</span>
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <Apple className="w-3.5 h-3.5 shrink-0" />
+              <span>خوراک</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'food' ? 'text-[#FED7AA]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.foodCount.toLocaleString()}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('lexicon')}
+            className={`col-span-2 sm:col-span-2 min-h-[48px] px-2 py-1.5 rounded-xl text-center transition-colors ${
+              tab === 'lexicon' ? 'bg-[#5B21B6] text-white shadow-xs' : 'text-[#2C473E] hover:bg-white/60'
+            }`}
+          >
+            <div className="text-xs font-extrabold flex items-center justify-center gap-1">
+              <BookText className="w-3.5 h-3.5 shrink-0" />
+              <span>لغاتِ عربیہ (5 مستند کتب)</span>
+            </div>
+            <div className={`text-[10px] font-bold tabular-nums ${tab === 'lexicon' ? 'text-[#DDD6FE]' : 'text-[#5E736B]'}`}>
+              {ENCYCLOPEDIA_STATS.lexiconCount.toLocaleString()} مادے
+            </div>
           </button>
         </div>
 
@@ -608,7 +717,9 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
                       ? 'برانڈ یا جینرک دوا تلاش کریں...'
                       : tab === 'naturopathy'
                         ? 'وٹامن، معدن یا قدرتی علاج تلاش کریں...'
-                        : 'خوراک، پھل، سبزی یا پکوان تلاش کریں...'
+                        : tab === 'food'
+                          ? 'خوراک، پھل، سبزی یا پکوان تلاش کریں...'
+                          : 'عربی لفظ یا مادہ لکھیں (اعراب کے بغیر بھی، مثلاً: علم، کتب، رحم)...'
             }
             className="w-full min-h-[46px] pr-10 pl-10 rounded-2xl border border-[#CBD9D3] bg-[#FBFCFC] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1B5548]"
           />
@@ -665,153 +776,166 @@ export const EncyclopediaPage: React.FC<EncyclopediaPageProps> = ({
         )}
       </section>
 
-      {/* Results List */}
-      <div className="space-y-2.5">
-        {tab === 'diseases' &&
-          filteredDiseases.slice(0, MAX_RENDER).map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setSelectedDisease(d)}
-              className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-4 text-right transition-colors shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#1B5548]">
-                    {d.categoryName} · {d.kind === 'sub' ? `ذیلی: ${d.parentName}` : 'بنیادی مرض'}
-                  </div>
-                  <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{d.name}</h3>
-                  <div dir="ltr" className="text-[11px] text-[#60736C] text-right">
-                    {d.englishName}
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-[#1B5548] shrink-0 mt-1">مکمل مضمون ←</span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed">{d.summary}</p>
-            </button>
-          ))}
-
-        {(tab === 'homeopathy' || tab === 'herbs') &&
-          activeHHList.slice(0, MAX_RENDER).map((e) => {
-            const isHerb = e.subtype === 'herb';
-            return (
-              <button
-                key={e.id}
-                type="button"
-                onClick={() => setSelectedHH(e)}
-                className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-4 text-right transition-colors shadow-2xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className={`text-[11px] font-bold flex items-center gap-1 ${isHerb ? 'text-[#9A5B13]' : 'text-[#1B5548]'}`}>
-                      {isHerb ? <Leaf className="w-3 h-3 shrink-0" /> : <FlaskConical className="w-3 h-3 shrink-0" />}
-                      <span>{e.subtitle}</span>
-                    </div>
-                    <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{e.nameUr}</h3>
-                    <div dir="ltr" className="text-[11px] text-[#60736C] text-right">
-                      {e.nameEn}
-                    </div>
-                  </div>
-                  <span className={`text-xs font-bold shrink-0 mt-1 ${isHerb ? 'text-[#9A5B13]' : 'text-[#1B5548]'}`}>
-                    تفصیل ←
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed">
-                  {e.activeIngredients}
-                </p>
-              </button>
-            );
-          })}
-
-        {tab === 'allopathy' &&
-          filteredAllo.slice(0, MAX_RENDER).map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => setSelectedAllo(e)}
-              className="w-full rounded-2xl bg-white hover:bg-[#F4F8FF] border border-[#D4E0F5] p-4 text-right transition-colors shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#1E40AF]">{e.classUr}</div>
-                  <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5">{e.genericUr}</h3>
-                  <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
-                    {e.genericEn}
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-[#1E40AF] shrink-0 mt-1">مکمل مضمون ←</span>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2E425F]">
-                <span>
-                  <strong className="text-[#1E3A8A]">اردو برانڈ:</strong> {e.brandsUr.slice(0, 3).join('، ')}
-                </span>
-                <span dir="ltr" className="text-[#475569]">
-                  {e.brandsEn.slice(0, 3).join(', ')}
-                </span>
-              </div>
-            </button>
-          ))}
-
-        {tab === 'naturopathy' &&
-          filteredNat.slice(0, MAX_RENDER).map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => setSelectedNat(e)}
-              className="w-full rounded-2xl bg-white hover:bg-[#F0FDFA] border border-[#CCFBF1] p-4 text-right transition-colors shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#0F766E]">نیچر تھراپی · {e.remedy.form}</div>
-                  <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5">{e.nameUr}</h3>
-                  <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
-                    {e.nameEn}
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-[#0F766E] shrink-0 mt-1">مکمل مضمون ←</span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#37514C] mt-2 line-clamp-2 leading-relaxed">
-                {e.activeIngredients}
-              </p>
-            </button>
-          ))}
-
-        {tab === 'food' &&
-          filteredFood.slice(0, MAX_RENDER).map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => setSelectedFood(e)}
-              className="w-full rounded-2xl bg-white hover:bg-[#FFF7ED] border border-[#FED7AA] p-4 text-right transition-colors shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#C2410C]">{e.categoryLabelUr}</div>
-                  <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{e.nameUr}</h3>
-                  <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
-                    {e.nameEn}
-                  </div>
-                </div>
-                <span className="text-xs font-bold text-[#C2410C] shrink-0 mt-1">مکمل مضمون ←</span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed tabular-nums">
-                {e.kcalPer100g} kcal · پروٹین {e.protein}g · کاربز {e.carbs}g · فائبر {e.fiber}g · GI {e.glycemicIndex}
-              </p>
-            </button>
-          ))}
-
-        {activeCount === 0 && (
-          <div className="rounded-3xl bg-white border border-[#DCE6E1] p-10 text-center text-sm text-[#556B63]">
-            اس تلاش کے مطابق کوئی مضمون نہیں ملا۔ براہِ کرم کوئی دوسرا نام لکھ کر دیکھیں۔
+      {tab === 'lexicon' ? (
+        <ArabicLexiconPanel tone="light" externalQuery={query} />
+      ) : (
+        <>
+          {/* Active Filtered Count */}
+          <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
+            کل نتائج: {activeCount.toLocaleString()}
           </div>
-        )}
 
-        {activeCount > MAX_RENDER && (
-          <div className="text-center text-xs text-[#5C726A] py-2">
-            مزید نتائج دیکھنے کے لیے تلاش کا خانہ استعمال کریں۔
+          {/* Results List (paginated in batches of 50 for fast rendering) */}
+          <div className="space-y-2.5">
+            {tab === 'diseases' &&
+              filteredDiseases.slice(0, visibleCount).map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setSelectedDisease(d)}
+                  className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-4 text-right transition-colors shadow-2xs [content-visibility:auto] [contain-intrinsic-size:112px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#1B5548]">
+                        {d.categoryName} · {d.kind === 'sub' ? `ذیلی: ${d.parentName}` : 'بنیادی مرض'}
+                      </div>
+                      <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{d.name}</h3>
+                      <div dir="ltr" className="text-[11px] text-[#60736C] text-right">
+                        {d.englishName}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#1B5548] shrink-0 mt-1">مکمل مضمون ←</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed">{d.summary}</p>
+                </button>
+              ))}
+
+            {(tab === 'homeopathy' || tab === 'herbs') &&
+              activeHHList.slice(0, visibleCount).map((e) => {
+                const isHerb = e.subtype === 'herb';
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => setSelectedHH(e)}
+                    className="w-full rounded-2xl bg-white hover:bg-[#F6FAF8] border border-[#DCE6E1] p-4 text-right transition-colors shadow-2xs [content-visibility:auto] [contain-intrinsic-size:112px]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className={`text-[11px] font-bold flex items-center gap-1 ${isHerb ? 'text-[#9A5B13]' : 'text-[#1B5548]'}`}>
+                          {isHerb ? <Leaf className="w-3 h-3 shrink-0" /> : <FlaskConical className="w-3 h-3 shrink-0" />}
+                          <span>{e.subtitle}</span>
+                        </div>
+                        <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{e.nameUr}</h3>
+                        <div dir="ltr" className="text-[11px] text-[#60736C] text-right">
+                          {e.nameEn}
+                        </div>
+                      </div>
+                      <span className={`text-xs font-bold shrink-0 mt-1 ${isHerb ? 'text-[#9A5B13]' : 'text-[#1B5548]'}`}>
+                        تفصیل ←
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed">
+                      {e.activeIngredients}
+                    </p>
+                  </button>
+                );
+              })}
+
+            {tab === 'allopathy' &&
+              filteredAllo.slice(0, visibleCount).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setSelectedAllo(e)}
+                  className="w-full rounded-2xl bg-white hover:bg-[#F4F8FF] border border-[#D4E0F5] p-4 text-right transition-colors shadow-2xs [content-visibility:auto] [contain-intrinsic-size:112px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#1E40AF]">{e.classUr}</div>
+                      <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5">{e.genericUr}</h3>
+                      <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
+                        {e.genericEn}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#1E40AF] shrink-0 mt-1">مکمل مضمون ←</span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2E425F]">
+                    <span>
+                      <strong className="text-[#1E3A8A]">اردو برانڈ:</strong> {e.brandsUr.slice(0, 3).join('، ')}
+                    </span>
+                    <span dir="ltr" className="text-[#475569]">
+                      {e.brandsEn.slice(0, 3).join(', ')}
+                    </span>
+                  </div>
+                </button>
+              ))}
+
+            {tab === 'naturopathy' &&
+              filteredNat.slice(0, visibleCount).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setSelectedNat(e)}
+                  className="w-full rounded-2xl bg-white hover:bg-[#F0FDFA] border border-[#CCFBF1] p-4 text-right transition-colors shadow-2xs [content-visibility:auto] [contain-intrinsic-size:112px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#0F766E]">نیچر تھراپی · {e.remedy.form}</div>
+                      <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5">{e.nameUr}</h3>
+                      <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
+                        {e.nameEn}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#0F766E] shrink-0 mt-1">مکمل مضمون ←</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#37514C] mt-2 line-clamp-2 leading-relaxed">
+                    {e.activeIngredients}
+                  </p>
+                </button>
+              ))}
+
+            {tab === 'food' &&
+              filteredFood.slice(0, visibleCount).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setSelectedFood(e)}
+                  className="w-full rounded-2xl bg-white hover:bg-[#FFF7ED] border border-[#FED7AA] p-4 text-right transition-colors shadow-2xs [content-visibility:auto] [contain-intrinsic-size:112px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#C2410C]">{e.categoryLabelUr}</div>
+                      <h3 className="text-base sm:text-lg font-black text-[#123D33] mt-0.5 break-words">{e.nameUr}</h3>
+                      <div dir="ltr" className="text-xs font-semibold text-[#475569] text-right">
+                        {e.nameEn}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#C2410C] shrink-0 mt-1">مکمل مضمون ←</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#425850] mt-2 line-clamp-2 leading-relaxed tabular-nums">
+                    {e.kcalPer100g} kcal · پروٹین {e.protein}g · کاربز {e.carbs}g · فائبر {e.fiber}g · GI {e.glycemicIndex}
+                  </p>
+                </button>
+              ))}
+
+            {activeCount === 0 && (
+              <div className="rounded-3xl bg-white border border-[#DCE6E1] p-10 text-center text-sm text-[#556B63]">
+                اس تلاش کے مطابق کوئی مضمون نہیں ملا۔ براہِ کرم کوئی دوسرا نام لکھ کر دیکھیں۔
+              </div>
+            )}
           </div>
-        )}
-      </div>
+
+          <LoadMoreBar
+            shown={Math.min(visibleCount, activeCount)}
+            total={activeCount}
+            step={50}
+            unitUr={activeUnitUr}
+            onLoadMore={() => setVisibleCount((prev) => prev + 50)}
+          />
+        </>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   TRAVEL_REGIONS,
   TravelDestination,
 } from '../data/travelData';
+import {LoadMoreBar} from './LoadMoreBar';
 
 function getOsmEmbedUrl(lat: number, lon: number): string {
   const minLon = (lon - 0.08).toFixed(4);
@@ -27,10 +28,33 @@ function getOsmEmbedUrl(lat: number, lon: number): string {
   return `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${lat}%2C${lon}`;
 }
 
-export const TravelHub: React.FC = () => {
+interface TravelHubProps {
+  onRegisterBack?: (handler: (() => boolean) | null, active: boolean) => void;
+}
+
+export const TravelHub: React.FC<TravelHubProps> = ({onRegisterBack}) => {
   const [region, setRegion] = useState<PakistanTravelRegion>('سب');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<TravelDestination | null>(null);
+  const [visibleCount, setVisibleCount] = useState(50);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [region, query]);
+
+  const stepBack = useCallback((): boolean => {
+    if (selected) {
+      setSelected(null);
+      return true;
+    }
+    return false;
+  }, [selected]);
+
+  useEffect(() => {
+    if (!onRegisterBack) return;
+    onRegisterBack(stepBack, Boolean(selected));
+    return () => onRegisterBack(null, false);
+  }, [onRegisterBack, stepBack, selected]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -215,12 +239,17 @@ export const TravelHub: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-24 space-y-4">
       {/* Intro Banner */}
-      <section className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-5 shadow-md space-y-2">
+      <section className="rounded-3xl bg-gradient-to-l from-[#123D33] to-[#1B5548] text-white p-5 shadow-md space-y-1">
         <div className="flex items-center gap-2">
           <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
             <Compass className="w-5 h-5 text-[#FDE047]" />
           </span>
-          <h2 className="text-xl sm:text-2xl font-black">ٹریول اینڈ ٹور</h2>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black">ٹریول اینڈ ٹور</h2>
+            <div className="text-[11px] font-bold text-[#CBEFE2] tabular-nums">
+              کل {PAKISTAN_TRAVEL_DESTINATIONS.length} مقامات
+            </div>
+          </div>
         </div>
       </section>
 
@@ -255,14 +284,18 @@ export const TravelHub: React.FC = () => {
         </div>
       </section>
 
+      <div className="text-[11px] font-bold text-[#52635D] tabular-nums">
+        کل نتائج: {filtered.length}
+      </div>
+
       {/* Destination Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {filtered.map((dest) => (
+        {filtered.slice(0, visibleCount).map((dest) => (
           <button
             key={dest.id}
             type="button"
             onClick={() => setSelected(dest)}
-            className="rounded-2xl bg-white border border-[#DCE6E1] hover:border-[#1B5548] hover:shadow-md p-4 text-right space-y-2 transition-all flex flex-col justify-between"
+            className="rounded-2xl bg-white border border-[#DCE6E1] hover:border-[#1B5548] hover:shadow-md p-4 text-right space-y-2 transition-all flex flex-col justify-between [content-visibility:auto] [contain-intrinsic-size:150px]"
           >
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -281,6 +314,14 @@ export const TravelHub: React.FC = () => {
           </button>
         ))}
       </section>
+
+      <LoadMoreBar
+        shown={Math.min(visibleCount, filtered.length)}
+        total={filtered.length}
+        step={50}
+        unitUr="مقامات"
+        onLoadMore={() => setVisibleCount((prev) => prev + 50)}
+      />
     </div>
   );
 };
